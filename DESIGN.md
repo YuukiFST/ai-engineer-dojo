@@ -28,6 +28,8 @@ Cada unidade da trilha tem uma cor de destaque (`UNIT_ACCENTS` em `js/lessons.js
 - **Contornos com `inset box-shadow`,** não `border`, para que itens contornados e preenchidos tenham o mesmo tamanho.
 - **Rodapé da lição:** uma barra fixa que vira o painel de feedback (verde, amarelo ou vermelho) depois de verificar.
 - **Navegação:** barra inferior no celular e trilho lateral a partir de 900px.
+- **Nó "Estudar":** abre cada unidade; superfície elevada com o ícone de livro na cor da unidade, e fundo tingido depois de lido.
+- **Diagramas de estudo:** SVG gerado de uma especificação declarativa (`js/views/diagram.js`), nunca imagem. Boxes com raio 10, fundo misturado com a cor do tom e contorno de 2px; setas cinza (`--text-muted`) cortadas na borda dos boxes; rótulo de seta acima da linha nas horizontais e ao lado nas verticais. Abaixo de 520px o quadro vai de borda a borda e a fonte do SVG sobe um passo (13 para 15) para continuar legível na escala menor, sem rolagem horizontal.
 
 ## Movimento
 

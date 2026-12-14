@@ -15,6 +15,7 @@ import {
 import { defaultProgress, loadProgress, parseProgress, saveProgress } from './storage.js';
 import { lessonView } from './views/lesson.js';
 import { pathView } from './views/path.js';
+import { studyView } from './views/study.js';
 import { failView, finishView, libraryView, profileView, reviewView } from './views/screens.js';
 import { appShell } from './views/ui.js';
 
@@ -37,10 +38,12 @@ function cue(name) {
   if (progress.settings.sound) playCue(name);
 }
 
+const unitById = (topicId) => units.find((unit) => unit.topic.id === topicId);
+
 const SHELL_SCREENS = {
   path: () => pathView({ units, progress, nextId: nextLessonId(units, progress.lessons) }),
   review: () => reviewView({ dueCount: dueQuestions(ALL_QUESTIONS, progress.cards, today()).length, units, progress }),
-  library: () => libraryView({ unit: units.find((unit) => unit.topic.id === screen.topicId), progress }),
+  library: () => libraryView({ unit: unitById(screen.topicId), progress }),
   profile: () => profileView({ progress, today: today(), totalQuestions: ALL_QUESTIONS.length, allQuestions: ALL_QUESTIONS }),
 };
 
@@ -48,6 +51,7 @@ const FULL_SCREENS = {
   lesson: () => lessonView({ session, topicsById }),
   finish: () => finishView({ summary: screen.summary, progress, today: today() }),
   fail: () => failView(),
+  study: () => studyView({ unit: unitById(screen.topicId), cardIndex: screen.cardIndex }),
 };
 
 function render({ keepScroll = false } = {}) {
@@ -188,6 +192,17 @@ async function importProgress(file) {
   }
 }
 
+// Finishing the study cards marks the unit as read and goes straight to its
+// first unfinished lesson, so reading flows into practice.
+function finishStudy() {
+  const unit = unitById(screen.topicId);
+  progress.study[unit.topic.id] = true;
+  persist();
+  const lesson = unit.lessons.find((candidate) => !progress.lessons[candidate.id]);
+  if (lesson) startLesson(lesson.id);
+  else go({ name: 'path' });
+}
+
 function quitLesson() {
   if (window.confirm('Sair da lição? As respostas já dadas ficam salvas, mas o XP desta lição não.')) go({ name: 'path' });
 }
@@ -196,6 +211,11 @@ const actions = {
   nav: (el) => go({ name: el.dataset.screen }),
   'go-path': () => go({ name: 'path' }),
   'open-library': (el) => go({ name: 'library', topicId: el.dataset.topic }),
+  'open-study': (el) => go({ name: 'study', topicId: el.dataset.topic, cardIndex: 0 }),
+  'study-next': () => go({ ...screen, cardIndex: screen.cardIndex + 1 }),
+  'study-prev': () => go({ ...screen, cardIndex: screen.cardIndex - 1 }),
+  'study-close': () => go({ name: 'path' }),
+  'study-finish': finishStudy,
   'start-lesson': (el) => startLesson(el.dataset.lesson),
   'start-review': () => startSession(dueQuestions(ALL_QUESTIONS, progress.cards, today()).slice(0, 8), { kind: 'review' }),
   'start-practice': () => startSession(buildLesson(ALL_QUESTIONS, progress.cards, today()), { kind: 'review' }),
@@ -257,6 +277,12 @@ root.addEventListener('change', (event) => {
 
 // Lesson shortcuts: 1-9 pick an option, Enter runs the footer's main button, Esc leaves.
 document.addEventListener('keydown', (event) => {
+  if (screen.name === 'study') {
+    if (event.key === 'Escape') go({ name: 'path' });
+    if (event.key === 'Enter' || event.key === 'ArrowRight') root.querySelector('.study-footer .btn-primary')?.click();
+    if (event.key === 'ArrowLeft') root.querySelector('[data-action="study-prev"]')?.click();
+    return;
+  }
   if (screen.name !== 'lesson' || !session) return;
   const typing = event.target.tagName === 'TEXTAREA';
   if (event.key === 'Escape') {

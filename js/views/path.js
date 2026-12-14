@@ -19,11 +19,27 @@ function lessonNode(lesson, state, position, isNext) {
     </li>`;
 }
 
+// The study node opens the unit; it carries the start bubble while the unit
+// is untouched, so a newcomer reads before answering.
+function studyNode(unit, studied, isNext) {
+  const bubble = isNext ? '<span class="start-bubble">Estudar</span>' : '';
+  return `
+    <li class="node-slot ${isNext ? 'has-bubble' : ''}" style="--offset:0px">
+      ${bubble}
+      <button class="node study-node ${studied ? 'studied' : ''} ${isNext ? 'next' : ''}" data-action="open-study" data-topic="${unit.topic.id}"
+        aria-label="Estudar ${escapeHtml(unit.topic.title)}${studied ? ', concluído' : ''}">${ICONS.book}</button>
+    </li>`;
+}
+
 function unitSection(unit, unitNumber, completedLessons, nextId, progress) {
   const states = lessonStates(unit, completedLessons);
   const done = states.filter((state) => state === 'done').length;
   const mastered = masteredCount(unit.topic.questions, progress.cards);
-  const nodes = unit.lessons.map((lesson, i) => lessonNode(lesson, states[i], i, lesson.id === nextId)).join('');
+  const hasStudy = (unit.topic.study ?? []).length > 0;
+  const studied = Boolean(progress.study[unit.topic.id]);
+  const studyIsNext = hasStudy && !studied && done === 0 && unit.lessons[0]?.id === nextId;
+  const lessonNodes = unit.lessons.map((lesson, i) => lessonNode(lesson, states[i], i + (hasStudy ? 1 : 0), lesson.id === nextId && !studyIsNext));
+  const nodes = (hasStudy ? studyNode(unit, studied, studyIsNext) : '') + lessonNodes.join('');
   return `
     <section class="unit" style="--accent:${unit.accent}" aria-labelledby="unit-${unit.topic.id}">
       <header class="unit-banner">

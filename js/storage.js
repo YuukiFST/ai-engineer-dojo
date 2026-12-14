@@ -6,6 +6,7 @@ export function defaultProgress() {
     version: 1,
     cards: {},
     lessons: {},
+    study: {},
     stats: { xp: 0, streak: { count: 0, lastDay: null, best: 0 }, daily: { day: null, xp: 0 } },
     settings: { dailyGoal: 50, sound: true },
   };
@@ -31,6 +32,7 @@ export function parseProgress(json) {
     version: 1,
     cards,
     lessons: isObject(raw.lessons) ? raw.lessons : {},
+    study: isObject(raw.study) ? raw.study : {},
     stats: {
       xp: Number(raw.stats.xp) || 0,
       streak: { ...base.stats.streak, ...(isObject(raw.stats.streak) ? raw.stats.streak : {}) },

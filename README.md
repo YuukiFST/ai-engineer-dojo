@@ -8,12 +8,13 @@ Funciona no computador e no celular (instalável como app), offline, sem servido
 
 ## Como funciona
 
+- **Aprender antes de responder:** cada unidade abre com um nó "Estudar": 5 cards curtos com diagramas que ensinam o que as lições vão cobrar. Ao terminar os cards, a primeira lição da unidade começa.
 - **Trilha:** cada assunto é uma unidade com lições de 4 perguntas, liberadas em sequência. Cada unidade tem um guia com todas as respostas modelo.
 - **Vidas e combo:** 5 vidas por lição; cada erro custa uma, e a pergunta errada volta no fim da lição. Acertos seguidos formam combo.
 - **Perguntas abertas:** você escreve a resposta (opcional), vê os pontos que o entrevistador espera e marca os que cobriu. 75% ou mais é acerto; entre 40% e 75%, parcial.
 - **Múltipla escolha:** correção automática com explicação; as opções mudam de ordem a cada vez.
 - **Revisão espaçada:** cada acerto empurra a próxima revisão (1, 3, 7, 16 e 35 dias); um erro volta para o começo. As revisões do dia ficam na aba Revisar.
-- **Unidades:** Fundamentos de LLM, Custo/latência/cache, Tool calling, Harness e agentes, Engenharia de contexto, Memória e self-improvement, Evals, Classificadores no harness, RAG e Produção/segurança.
+- **Unidades:** 16 unidades, 256 perguntas e 80 cards de estudo: Fundamentos de LLM, Transformers por dentro, Prompt engineering, Custo/latência/cache, Inferência e serving, Tool calling, Harness e agentes, Agentes: padrões e frameworks, Engenharia de contexto, Memória e self-improvement, RAG, Evals, Classificadores no harness, Fine-tuning e alinhamento, System design com LLM e Produção/segurança.
 - **Progresso:** salvo no navegador. Para continuar em outro aparelho, exporte e importe o arquivo na aba Perfil.
 
 ## Rodar localmente
@@ -47,6 +48,30 @@ As perguntas ficam em `js/questions/<trilha>.js`. Copie uma existente:
 ```
 
 Múltipla escolha usa `options`, `correct` (índice da opção certa) e `explanation` no lugar de `keyPoints`/`answer`.
-Depois de editar, rode `npm run check` (ou `node scripts/validate-questions.mjs`) para validar o banco.
+
+Os cards de estudo ficam no array `study` do mesmo arquivo. O diagrama é uma especificação declarativa, desenhada em SVG com as cores do app:
+
+```js
+{
+  id: 'est-evals-tipos',               // único
+  title: 'Título curto',
+  body: ['Mesmo rich text das respostas'],
+  diagram: {                           // opcional
+    alt: 'Descrição para leitor de tela',
+    width: 560, height: 160,
+    boxes: [
+      { id: 'a', x: 10, y: 50, w: 120, h: 50, label: 'Entrada', tone: 'neutral' },
+      { id: 'b', x: 200, y: 50, w: 120, h: 50, label: 'Modelo
+(LLM)', tone: 'accent' },
+    ],
+    arrows: [{ from: 'a', to: 'b', label: 'prompt' }],
+    notes: [{ x: 280, y: 140, text: 'Nota opcional', tone: 'warn' }],
+  },
+  takeaway: 'A frase para levar da tela.', // opcional
+}
+```
+
+Tons: `accent` (cor da unidade), `primary`, `good`, `bad`, `warn`, `neutral`.
+Depois de editar, rode `npm run check` (ou `node scripts/validate-questions.mjs`) para validar perguntas, cards e diagramas (ids, campos obrigatórios, setas que apontam para boxes existentes e coordenadas dentro do canvas).
 
 Detalhes de arquitetura: [docs/arquitetura.md](docs/arquitetura.md). Decisões visuais: [DESIGN.md](DESIGN.md). Fontes de conteúdo e licenças: [docs/referencias.md](docs/referencias.md).
