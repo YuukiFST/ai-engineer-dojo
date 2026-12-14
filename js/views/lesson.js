@@ -7,9 +7,9 @@ const COMBO_MIN = 3;
 function promptHeader(question, topic, session) {
   const kind = question.type === 'choice' ? 'Escolha a resposta certa' : 'Responda como numa entrevista';
   return `
-    <p class="lesson-kicker">${session.isRetry ? '<span class="retry-tag">Revisão de erro</span>' : ''}${topic.icon} ${escapeHtml(topic.title)} · ${kind}</p>
+    <p class="lesson-kicker">${session.isRetry ? '<span class="retry-tag">Revisão de erro</span>' : ''}<span class="kicker-icon" aria-hidden="true">${topic.icon}</span>${escapeHtml(topic.title)} · ${kind}</p>
     <div class="prompt-row">
-      <img class="prompt-mascot" src="icons/icon-192.png" alt="" width="88" height="88">
+      <img class="prompt-mascot" src="icons/mascot.png" alt="" width="88" height="88">
       <h1 class="prompt-bubble" data-testid="prompt">${escapeHtml(question.prompt)}</h1>
     </div>`;
 }
@@ -30,7 +30,7 @@ function choiceOptions(question, session) {
 function openAnswer(session) {
   return `
     <label class="field-label" for="draft">Sua resposta <span class="muted">(opcional, mas escrever ajuda a fixar)</span></label>
-    <textarea id="draft" data-input="draft" rows="6" placeholder="Explique com suas palavras..." enterkeyhint="done">${escapeHtml(session.draft)}</textarea>`;
+    <textarea id="draft" data-input="draft" rows="6" placeholder="Explique com suas palavras…" autocapitalize="sentences">${escapeHtml(session.draft)}</textarea>`;
 }
 
 function openReveal(question, session) {
@@ -81,7 +81,7 @@ function feedbackFooter(question, session) {
   const combo = tone === 'good' && session.combo >= COMBO_MIN ? `<span class="combo">🔥 ${session.combo} seguidas!</span>` : '';
   const heart = tone === 'bad' ? '<span class="heart-loss">−1 ❤️</span>' : '';
   return `
-    <div class="feedback-body">
+    <div class="feedback-body" tabindex="0" role="region" aria-label="Resultado e explicação">
       <div class="feedback-head">
         <span class="feedback-icon">${tone === 'bad' ? ICONS.cross : ICONS.check}</span>
         <h2 data-testid="feedback">${FEEDBACK_TITLE[tone]}</h2>
@@ -105,7 +105,7 @@ export function lessonView({ session, topicsById }) {
       <header class="lesson-top">
         <button class="btn-icon" data-action="quit" aria-label="Sair da lição">${ICONS.cross}</button>
         ${progressBar(session.index + (inFeedback ? 1 : 0), session.queue.length, 'Progresso da lição', 'lesson-bar')}
-        <span class="hearts" aria-label="${session.hearts} vidas"><span aria-hidden="true">❤️</span><b>${session.hearts}</b></span>
+        <span class="hearts"><span aria-hidden="true">❤️</span><b>${session.hearts}</b><span class="sr-only"> vidas</span></span>
       </header>
       <main class="lesson-body">
         ${promptHeader(question, topic, session)}

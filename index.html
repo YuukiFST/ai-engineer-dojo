@@ -9,13 +9,16 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/favicon-48.png" type="image/png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="preload" href="icons/mascot.png" as="image">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,600..900;1,600..900&display=swap">
     <link rel="stylesheet" href="css/styles.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot"><img src="icons/mascot.png" alt="" width="120" height="120"><p>AI Engineer Dojo</p></div>
+    </div>
     <noscript>Este app precisa de JavaScript.</noscript>
     <script type="module" src="js/app.js"></script>
   </body>

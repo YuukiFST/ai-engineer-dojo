@@ -23,7 +23,7 @@ export function studyView({ unit, cardIndex }) {
         <span class="study-count">${cardIndex + 1}/${cards.length}</span>
       </header>
       <main class="lesson-body">
-        <p class="lesson-kicker">${unit.topic.icon} ${escapeHtml(unit.topic.title)} · Aprender</p>
+        <p class="lesson-kicker"><span class="kicker-icon" aria-hidden="true">${unit.topic.icon}</span>${escapeHtml(unit.topic.title)} · Aprender</p>
         <h1 class="study-title" data-testid="study-title">${escapeHtml(card.title)}</h1>
         ${diagram}
         <div class="rich study-text">${renderRichText(card.body)}</div>

@@ -498,7 +498,7 @@ export const harness = {
         '**Seções típicas** (delimitadas por tags XML ou títulos):',
         '- **Papel e objetivo:** o que o agente faz e para quem.',
         '- **Ambiente e tools:** o que existe, quando usar cada tool, armadilhas conhecidas.',
-        '- **Regras:** restrições com o motivo ("não edite migrations já aplicadas, porque...").',
+        '- **Regras:** restrições com o motivo ("não edite migrations já aplicadas, porque…").',
         '- **Critério de pronto:** como saber que terminou e como verificar.',
         '- **Formato de saída** e tom.',
         '- **Exemplos:** poucos e representativos.',

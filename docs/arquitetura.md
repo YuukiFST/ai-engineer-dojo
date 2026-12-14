@@ -6,7 +6,7 @@ PWA estática em HTML, CSS e JavaScript (módulos ES), sem dependências e sem e
 | --- | --- |
 | `index.html` | Casca da página; carrega `js/app.js` |
 | `js/app.js` | Estado da tela e da lição (vidas, combo), eventos, atalhos de teclado, import/export |
-| `js/views/*.js` | Funções puras que geram o HTML: base e navegação (`ui`), trilha (`path`), lição (`lesson`), estudo (`study`), diagramas SVG (`diagram`), demais telas (`screens`) |
+| `js/views/*.js` | Funções puras que geram o HTML: base e navegação (`ui`), trilha (`path`), lição (`lesson`), estudo (`study`), diagramas SVG (`diagram`), diálogo de confirmação (`dialog`), demais telas (`screens`) |
 | `js/lessons.js` | Divide cada trilha em unidades e lições de 4 perguntas e calcula o desbloqueio |
 | `js/sound.js` | Sons de acerto, erro e fim de lição, sintetizados com Web Audio |
 | `js/srs.js` | Repetição espaçada (caixas de Leitner), montagem da lição, XP e sequência |

@@ -110,10 +110,10 @@ export const fundamentos = {
         width: 560,
         height: 150,
         boxes: [
-          { id: 'pre', x: 10, y: 40, w: 120, h: 56, label: 'Pré-treino\n(texto bruto)', tone: 'neutral' },
-          { id: 'sft', x: 160, y: 40, w: 120, h: 56, label: 'SFT\n(instruções)', tone: 'accent' },
-          { id: 'pref', x: 310, y: 40, w: 120, h: 56, label: 'Preferências\n(RLHF / DPO)', tone: 'accent' },
-          { id: 'chat', x: 460, y: 40, w: 90, h: 56, label: 'Assistente', tone: 'good' },
+          { id: 'pre', x: 10, y: 40, w: 110, h: 56, label: 'Pré-treino\n(texto bruto)', tone: 'neutral' },
+          { id: 'sft', x: 165, y: 40, w: 110, h: 56, label: 'SFT\n(instruções)', tone: 'accent' },
+          { id: 'pref', x: 320, y: 40, w: 120, h: 56, label: 'Preferências\n(RLHF / DPO)', tone: 'accent' },
+          { id: 'chat', x: 470, y: 40, w: 84, h: 56, label: 'Assistente', tone: 'good' },
         ],
         arrows: [
           { from: 'pre', to: 'sft', label: 'base' },
@@ -121,7 +121,7 @@ export const fundamentos = {
           { from: 'pref', to: 'chat' },
         ],
         notes: [
-          { x: 70, y: 125, text: 'conhecimento', tone: 'neutral' },
+          { x: 65, y: 125, text: 'conhecimento', tone: 'neutral' },
           { x: 295, y: 125, text: 'comportamento e formato', tone: 'accent' },
         ],
       },
@@ -452,7 +452,7 @@ export const fundamentos = {
       correct: 1,
       explanation: [
         'Um modelo base aprendeu só a continuar texto. Uma pergunta solta parece o início de uma lista de perguntas, um quiz ou um fórum, e a continuação mais provável pode ser mais perguntas, não a resposta.',
-        'Dá para extrair respostas de um modelo base com prompts no formato de documento (ex.: "Pergunta: ... Resposta:") ou few-shot. Responder como assistente é justamente o que o instruction tuning ensina.',
+        'Dá para extrair respostas de um modelo base com prompts no formato de documento (ex.: "Pergunta: … Resposta:") ou few-shot. Responder como assistente é justamente o que o instruction tuning ensina.',
       ],
     },
     {

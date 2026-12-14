@@ -203,7 +203,7 @@ export const memoria = {
         '**Critério:** vale gravar se for durável (continua verdade amanhã), reutilizável (vai mudar uma decisão futura) e não re-obtível facilmente (não está no código ou num documento).',
         '',
         '**Quando:**',
-        '- O usuário pede ("lembre que...").',
+        '- O usuário pede ("lembre que…").',
         '- O usuário corrige o agente: a correção é um sinal forte.',
         '- Ao fim de uma tarefa: lições aprendidas, armadilhas encontradas.',
         '',

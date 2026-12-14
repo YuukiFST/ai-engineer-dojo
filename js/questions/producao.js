@@ -195,7 +195,7 @@ export const producao = {
         'Camadas extras: classificadores de injection, marcar conteúdo não confiável, filtrar saídas (URLs, imagens)',
       ],
       answer: [
-        '**Direta:** o próprio usuário escreve "ignore as instruções anteriores e...".',
+        '**Direta:** o próprio usuário escreve "ignore as instruções anteriores e…".',
         '**Indireta:** o texto malicioso está em algo que o agente lê: uma página web, um e-mail, um PDF, um comentário em issue, a resposta de uma tool. O modelo pode tratá-lo como instrução.',
         '',
         '**Defesa em camadas (assumindo que alguma injection vai passar):**',

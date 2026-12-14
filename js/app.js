@@ -12,12 +12,14 @@ import {
   shuffleOptions,
   XP_BY_OUTCOME,
 } from './srs.js';
-import { defaultProgress, loadProgress, parseProgress, saveProgress } from './storage.js';
+import { CORRUPT_KEY, defaultProgress, loadProgress, parseProgress, saveProgress } from './storage.js';
+import { fitDiagramText } from './views/diagram.js';
+import { confirmDialog } from './views/dialog.js';
 import { lessonView } from './views/lesson.js';
 import { pathView } from './views/path.js';
 import { studyView } from './views/study.js';
 import { failView, finishView, libraryView, profileView, reviewView } from './views/screens.js';
-import { appShell } from './views/ui.js';
+import { appShell, formatNumber } from './views/ui.js';
 
 const HEARTS_PER_LESSON = 5;
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
@@ -26,7 +28,8 @@ const root = document.getElementById('app');
 const storage = window.localStorage;
 const today = () => dayKey(new Date());
 
-let progress = loadProgress(storage);
+const loaded = loadProgress(storage);
+let progress = loaded.progress;
 let screen = { name: 'path' };
 let session = null;
 
@@ -43,7 +46,7 @@ const unitById = (topicId) => units.find((unit) => unit.topic.id === topicId);
 const SHELL_SCREENS = {
   path: () => pathView({ units, progress, nextId: nextLessonId(units, progress.lessons) }),
   review: () => reviewView({ dueCount: dueQuestions(ALL_QUESTIONS, progress.cards, today()).length, units, progress }),
-  library: () => libraryView({ unit: unitById(screen.topicId), progress }),
+  library: () => libraryView({ unit: unitById(screen.topicId), progress, from: screen.from }),
   profile: () => profileView({ progress, today: today(), totalQuestions: ALL_QUESTIONS.length, allQuestions: ALL_QUESTIONS }),
 };
 
@@ -54,21 +57,67 @@ const FULL_SCREENS = {
   study: () => studyView({ unit: unitById(screen.topicId), cardIndex: screen.cardIndex }),
 };
 
+const SCREEN_TITLES = { path: 'Trilha', review: 'Revisar', library: 'Guia', profile: 'Perfil', lesson: 'Lição', finish: 'Lição concluída', fail: 'Sem vidas', study: 'Aprender' };
+const FOCUS_KEYS = ['action', 'index', 'screen', 'topic', 'lesson', 'input'];
+let lastBarWidth = null;
+
+// innerHTML replaces the lesson/study progress bar, so its width transition would never run.
+// Start the new bar at the old width and let it fill to the new one on the next frame.
+function animateProgressBar() {
+  const fill = root.querySelector('.lesson-bar span');
+  if (!fill) {
+    lastBarWidth = null;
+    return;
+  }
+  const target = fill.style.width;
+  if (lastBarWidth !== null && lastBarWidth !== target) {
+    fill.style.width = lastBarWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = target; }));
+  }
+  lastBarWidth = target;
+}
+
+// Identifies the focused control by its data attributes, so the same control can take focus
+// again after innerHTML replaces it.
+function focusSelector() {
+  const el = document.activeElement;
+  if (!el || el === document.body || !root.contains(el)) return null;
+  const parts = FOCUS_KEYS.filter((key) => el.dataset[key] !== undefined).map((key) => `[data-${key}="${el.dataset[key]}"]`);
+  return parts.length ? parts.join('') : null;
+}
+
+// keepScroll: an update inside the same view; focus returns to the control that had it.
+// Otherwise a new view: scroll to top and move focus to its heading, for keyboard and screen readers.
 function render({ keepScroll = false } = {}) {
+  const selector = keepScroll ? focusSelector() : null;
   if (FULL_SCREENS[screen.name]) {
     root.innerHTML = FULL_SCREENS[screen.name]();
   } else {
     const dueCount = dueQuestions(ALL_QUESTIONS, progress.cards, today()).length;
-    const activeScreen = screen.name === 'library' ? 'path' : screen.name;
+    const activeScreen = screen.name === 'library' ? (screen.from ?? 'path') : screen.name;
     root.innerHTML = appShell({ progress, today: today(), activeScreen, dueCount, content: SHELL_SCREENS[screen.name]() });
   }
-  if (!keepScroll) window.scrollTo(0, 0);
+  document.title = `${SCREEN_TITLES[screen.name]} · AI Engineer Dojo`;
+  animateProgressBar();
+  if (screen.name === 'study') fitDiagramText(root);
+  if (keepScroll) {
+    if (selector) root.querySelector(selector)?.focus({ preventScroll: true });
+    return;
+  }
+  window.scrollTo(0, 0);
+  const heading = root.querySelector('main h1, main h2, h1');
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
 }
 
 function go(nextScreen) {
   screen = nextScreen;
   render();
-  if (nextScreen.name === 'path') root.querySelector('.node.next')?.scrollIntoView({ block: 'center' });
+  // Bring the next lesson into view only when it starts below the fold; near the top the page stays put.
+  const next = nextScreen.name === 'path' ? root.querySelector('.node.next') : null;
+  if (next && next.getBoundingClientRect().bottom > window.innerHeight - 120) next.scrollIntoView({ block: 'center' });
 }
 
 function startSession(questions, source) {
@@ -180,16 +229,58 @@ function exportProgress() {
   URL.revokeObjectURL(link.href);
 }
 
+const lessonCount = (p) => Object.keys(p.lessons).length;
+const progressSummary = (p) => `${formatNumber(p.stats.xp)} XP e ${formatNumber(lessonCount(p))} ${lessonCount(p) === 1 ? 'lição' : 'lições'}`;
+
 async function importProgress(file) {
+  let imported;
   try {
-    const imported = parseProgress(await file.text());
-    if (!window.confirm('Substituir o progresso deste aparelho pelo arquivo importado?')) return;
-    progress = imported;
-    persist();
-    go({ name: 'path' });
+    imported = parseProgress(await file.text());
   } catch (error) {
-    window.alert(`Não foi possível importar: ${error.message}`);
+    await confirmDialog({ title: 'Não foi possível importar', body: `"${file.name}": ${error.message}`, confirmLabel: 'Entendi' });
+    return;
   }
+  const replace = await confirmDialog({
+    title: 'Substituir o progresso deste aparelho?',
+    body: `Agora: ${progressSummary(progress)}. No arquivo: ${progressSummary(imported)}. O progresso atual é trocado pelo do arquivo.`,
+    confirmLabel: 'Substituir progresso',
+    cancelLabel: 'Cancelar importação',
+    danger: true,
+  });
+  if (!replace) return;
+  progress = imported;
+  persist();
+  go({ name: 'path' });
+}
+
+async function resetProgress() {
+  const streak = progress.stats.streak.count ?? 0;
+  const erase = await confirmDialog({
+    title: 'Apagar todo o progresso?',
+    body: `${progressSummary(progress)} e a sequência de ${formatNumber(streak)} ${streak === 1 ? 'dia' : 'dias'} deste aparelho somem. Não dá para desfazer: exporte antes se quiser guardar.`,
+    confirmLabel: 'Apagar tudo',
+    cancelLabel: 'Manter progresso',
+    danger: true,
+  });
+  if (!erase) return;
+  progress = defaultProgress();
+  persist();
+  go({ name: 'path' });
+}
+
+// Typed text in the guide search hides the questions that do not match (accents ignored).
+const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+function filterLibrary(query) {
+  const needle = normalize(query.trim());
+  let shown = 0;
+  for (const item of root.querySelectorAll('.library-item')) {
+    const match = !needle || normalize(item.querySelector('summary').textContent).includes(needle);
+    item.hidden = !match;
+    if (match) shown += 1;
+  }
+  const empty = root.querySelector('.library-empty');
+  empty.hidden = shown > 0;
+  empty.textContent = `Nenhuma pergunta com “${query.trim()}”.`;
 }
 
 // Finishing the study cards marks the unit as read and goes straight to its
@@ -203,14 +294,20 @@ function finishStudy() {
   else go({ name: 'path' });
 }
 
-function quitLesson() {
-  if (window.confirm('Sair da lição? As respostas já dadas ficam salvas, mas o XP desta lição não.')) go({ name: 'path' });
+async function quitLesson() {
+  const leave = await confirmDialog({
+    title: 'Sair da lição?',
+    body: 'Suas respostas já ficam salvas para revisão. O XP desta lição só conta se você terminar.',
+    confirmLabel: 'Sair',
+    cancelLabel: 'Continuar lição',
+  });
+  if (leave) go({ name: 'path' });
 }
 
 const actions = {
   nav: (el) => go({ name: el.dataset.screen }),
   'go-path': () => go({ name: 'path' }),
-  'open-library': (el) => go({ name: 'library', topicId: el.dataset.topic }),
+  'open-library': (el) => go({ name: 'library', topicId: el.dataset.topic, from: el.dataset.from ?? 'path' }),
   'open-study': (el) => go({ name: 'study', topicId: el.dataset.topic, cardIndex: 0 }),
   'study-next': () => go({ ...screen, cardIndex: screen.cardIndex + 1 }),
   'study-prev': () => go({ ...screen, cardIndex: screen.cardIndex - 1 }),
@@ -225,15 +322,18 @@ const actions = {
     else startSession(queue.filter((q, i) => queue.indexOf(q) === i), source);
   },
   quit: quitLesson,
-  'select-option': (el) => {
-    session.selectedOption = Number(el.dataset.index);
-    render({ keepScroll: true });
-  },
+  'select-option': (el) => selectOption(Number(el.dataset.index)),
+  // Updates the clicked key point in place: a full render would close the open
+  // "Resposta modelo" panel the learner is reading.
   'toggle-point': (el) => {
     const index = Number(el.dataset.index);
     const { checkedPoints } = session;
-    session.checkedPoints = checkedPoints.includes(index) ? checkedPoints.filter((i) => i !== index) : [...checkedPoints, index];
-    render({ keepScroll: true });
+    const checked = !checkedPoints.includes(index);
+    session.checkedPoints = checked ? [...checkedPoints, index] : checkedPoints.filter((i) => i !== index);
+    el.classList.toggle('checked', checked);
+    el.setAttribute('aria-checked', String(checked));
+    const question = session.queue[session.index];
+    root.querySelector('[data-action="check"]').textContent = `Verificar · ${session.checkedPoints.length}/${question.keyPoints.length}`;
   },
   reveal: () => {
     session.phase = 'reveal';
@@ -246,13 +346,18 @@ const actions = {
   check: checkAnswer,
   next: nextQuestion,
   export: exportProgress,
-  reset: () => {
-    if (!window.confirm('Apagar todo o progresso deste aparelho? Não dá para desfazer.')) return;
-    progress = defaultProgress();
-    persist();
-    go({ name: 'path' });
-  },
+  reset: resetProgress,
 };
+
+function selectOption(index) {
+  session.selectedOption = index;
+  for (const option of root.querySelectorAll('.option')) {
+    const selected = Number(option.dataset.index) === index;
+    option.classList.toggle('selected', selected);
+    option.setAttribute('aria-checked', String(selected));
+  }
+  root.querySelector('[data-action="check"]').disabled = false;
+}
 
 root.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
@@ -262,21 +367,31 @@ root.addEventListener('click', (event) => {
 
 root.addEventListener('input', (event) => {
   if (event.target.dataset.input === 'draft') session.draft = event.target.value;
+  if (event.target.dataset.input === 'library-search') filterLibrary(event.target.value);
 });
 
 root.addEventListener('change', (event) => {
   const { action } = event.target.dataset;
-  if (action === 'set-goal') progress.settings.dailyGoal = Number(event.target.value);
-  if (action === 'toggle-sound') progress.settings.sound = event.target.checked;
-  if (action === 'set-goal' || action === 'toggle-sound') {
+  if (action === 'toggle-sound') {
+    progress.settings.sound = event.target.checked;
+    persist();
+  }
+  if (action === 'set-goal') {
+    progress.settings.dailyGoal = Number(event.target.value);
     persist();
     render({ keepScroll: true });
   }
-  if (action === 'import' && event.target.files[0]) importProgress(event.target.files[0]);
+  if (action === 'import' && event.target.files[0]) {
+    importProgress(event.target.files[0]);
+    event.target.value = '';
+  }
 });
 
-// Lesson shortcuts: 1-9 pick an option, Enter runs the footer's main button, Esc leaves.
+// Lesson and study shortcuts: 1-9 pick an option, Enter runs the footer's main button,
+// arrows page the study cards, Esc leaves. Enter on a focused control keeps its own meaning.
 document.addEventListener('keydown', (event) => {
+  if (document.querySelector('dialog[open]')) return;
+  if (event.key === 'Enter' && event.target.closest('button, summary, a, select, input')) return;
   if (screen.name === 'study') {
     if (event.key === 'Escape') go({ name: 'path' });
     if (event.key === 'Enter' || event.key === 'ArrowRight') root.querySelector('.study-footer .btn-primary')?.click();
@@ -292,8 +407,7 @@ document.addEventListener('keydown', (event) => {
   const question = session.queue[session.index];
   const optionIndex = Number(event.key) - 1;
   if (!typing && question.type === 'choice' && session.phase === 'answer' && question.options[optionIndex]) {
-    session.selectedOption = optionIndex;
-    render({ keepScroll: true });
+    selectOption(optionIndex);
     return;
   }
   if (event.key === 'Enter' && (!typing || event.ctrlKey || event.metaKey)) {
@@ -305,6 +419,16 @@ document.addEventListener('keydown', (event) => {
 });
 
 render();
+if (loaded.recovered) {
+  confirmDialog({
+    title: 'Não deu para ler o progresso salvo',
+    body: `O app começou do zero neste aparelho. Os dados antigos foram guardados no navegador com a chave "${CORRUPT_KEY}"; se tiver um backup, importe-o em Perfil.`,
+    confirmLabel: 'Entendi',
+  });
+}
+
+// iOS Safari only applies :active (the pressed look) when the page has a touch listener.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));

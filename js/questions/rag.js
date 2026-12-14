@@ -310,7 +310,7 @@ export const rag = {
       ],
       correct: 1,
       explanation: [
-        'Chunks isolados perdem contexto. A técnica gera um texto curto por chunk (ex.: "Este trecho é do relatório trimestral da empresa X sobre o 2º trimestre...") e indexa o chunk já contextualizado, tanto no índice vetorial quanto no BM25.',
+        'Chunks isolados perdem contexto. A técnica gera um texto curto por chunk (ex.: "Este trecho é do relatório trimestral da empresa X sobre o 2º trimestre…") e indexa o chunk já contextualizado, tanto no índice vetorial quanto no BM25.',
         'A Anthropic reportou redução expressiva de falhas de retrieval, maior ainda combinada com reranking. Prompt caching barateia a geração desses contextos, já que o documento inteiro se repete em cada chamada.',
       ],
     },

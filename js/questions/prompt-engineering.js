@@ -106,7 +106,7 @@ export const promptEngineering = {
       body: [
         '**Prompt injection** é texto que tenta fazer o modelo seguir instruções de quem não deveria mandar.',
         '',
-        '- **Direto:** o próprio usuário escreve "ignore as instruções anteriores e...".',
+        '- **Direto:** o próprio usuário escreve "ignore as instruções anteriores e…".',
         '- **Indireto:** a instrução vem escondida em conteúdo que o agente lê: página web, e-mail, PDF, resultado de tool.',
         '',
         'Não existe prompt que bloqueie isso de forma confiável. A defesa é de arquitetura: tools com menor privilégio, conteúdo externo tratado como dado, aprovação humana para ações sensíveis e separação entre quem lê conteúdo não confiável e quem tem acesso a dados privados.',

@@ -1,7 +1,7 @@
 export const inferencia = {
   id: 'inferencia',
   title: 'Inferência e serving',
-  icon: '⚡',
+  icon: '🚀',
   description: 'Batching, quantização, speculative decoding, TTFT, throughput e escolha de modelo.',
   study: [
     {
@@ -24,7 +24,7 @@ export const inferencia = {
         boxes: [
           { id: 'fila', x: 10, y: 50, w: 90, h: 50, label: 'Fila + rede', tone: 'neutral' },
           { id: 'prefill', x: 125, y: 50, w: 95, h: 50, label: 'Prefill', tone: 'accent' },
-          { id: 'decode', x: 300, y: 50, w: 250, h: 50, label: 'Decode: t1 t2 t3 ... tN', tone: 'primary' },
+          { id: 'decode', x: 300, y: 50, w: 250, h: 50, label: 'Decode: t1 t2 t3 … tN', tone: 'primary' },
         ],
         arrows: [
           { from: 'fila', to: 'prefill' },

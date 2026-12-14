@@ -1,4 +1,7 @@
 export const STORAGE_KEY = 'dojo-ai-engineer:v1';
+// Unreadable saved progress is copied here before the app starts over, so it is never lost silently.
+export const CORRUPT_KEY = `${STORAGE_KEY}:corrupt`;
+const NEXT_STEP = 'Escolha o arquivo .json criado pelo botão Exportar deste app.';
 export const DAILY_GOAL_OPTIONS = [20, 50, 100, 150];
 
 export function defaultProgress() {
@@ -22,9 +25,14 @@ function isValidCard(card) {
 
 // Parses untrusted JSON (localStorage or an imported backup) into a progress object.
 export function parseProgress(json) {
-  const raw = JSON.parse(json);
+  let raw;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    throw new Error(`o arquivo não é um JSON de progresso. ${NEXT_STEP}`);
+  }
   if (!isObject(raw) || raw.version !== 1 || !isObject(raw.cards) || !isObject(raw.stats)) {
-    throw new Error('Arquivo de progresso inválido ou de outra versão.');
+    throw new Error(`o arquivo não tem o formato de progresso deste app. ${NEXT_STEP}`);
   }
   const base = defaultProgress();
   const cards = Object.fromEntries(Object.entries(raw.cards).filter(([, card]) => isValidCard(card)));
@@ -42,13 +50,16 @@ export function parseProgress(json) {
   };
 }
 
+// Returns { progress, recovered }: recovered is true when saved data was unreadable and was
+// moved to CORRUPT_KEY, so the caller can tell the user once.
 export function loadProgress(storage) {
   const json = storage.getItem(STORAGE_KEY);
-  if (!json) return defaultProgress();
+  if (!json) return { progress: defaultProgress(), recovered: false };
   try {
-    return parseProgress(json);
+    return { progress: parseProgress(json), recovered: false };
   } catch {
-    return defaultProgress();
+    storage.setItem(CORRUPT_KEY, json);
+    return { progress: defaultProgress(), recovered: true };
   }
 }
 

@@ -297,7 +297,7 @@ export const custoCache = {
         '- Modelo menor, menor esforço de raciocínio ou modo de inferência rápido em rotas simples.',
         '',
         '**Latência percebida:**',
-        '- Streaming de tokens e de progresso ("buscando documentos...").',
+        '- Streaming de tokens e de progresso ("buscando documentos…").',
         '- Respostas parciais úteis primeiro.',
       ],
     },

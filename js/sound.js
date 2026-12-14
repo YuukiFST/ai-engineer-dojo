@@ -30,7 +30,7 @@ export function playCue(name) {
     oscillator.type = name === 'bad' ? 'triangle' : 'sine';
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0.0001, start + offset);
-    gain.gain.exponentialRampToValueAtTime(0.18, start + offset + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.08, start + offset + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + duration);
     oscillator.connect(gain).connect(audioContext.destination);
     oscillator.start(start + offset);

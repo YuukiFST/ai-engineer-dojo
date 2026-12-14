@@ -64,7 +64,7 @@ export const transformers = {
           { id: 'x', x: 10, y: 80, w: 100, h: 50, label: 'Entrada X', tone: 'neutral' },
           { id: 'h1', x: 180, y: 20, w: 150, h: 40, label: 'Cabeça 1', tone: 'primary' },
           { id: 'h2', x: 180, y: 85, w: 150, h: 40, label: 'Cabeça 2', tone: 'primary' },
-          { id: 'hn', x: 180, y: 150, w: 150, h: 40, label: '... cabeça h', tone: 'primary' },
+          { id: 'hn', x: 180, y: 150, w: 150, h: 40, label: '… cabeça h', tone: 'primary' },
           { id: 'cat', x: 400, y: 75, w: 150, h: 60, label: 'Concat +\nprojeção', tone: 'accent' },
         ],
         arrows: [
