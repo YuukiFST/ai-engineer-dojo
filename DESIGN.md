@@ -62,3 +62,5 @@ Não escreva cores soltas no CSS: use ou crie um token.
 - Tocar numa lição bloqueada não explica o motivo.
 - Não existe uma página de catálogo de estados para conferir telas lado a lado.
 - Conferido só em emulação do Chrome, ainda não num celular real.
+- A medição de alinhamento fino (1px) não foi refeita depois da última revisão.
+- Não há teste automático que impeça os problemas corrigidos de voltar (checagens do ui-playbook, sobreposição nos diagramas, contraste).
