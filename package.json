@@ -1,0 +1,10 @@
+{
+  "name": "ai-engineer-dojo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/validate-questions.mjs",
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icons.ps1",
+    "serve": "python -m http.server 8080"
+  }
+}
