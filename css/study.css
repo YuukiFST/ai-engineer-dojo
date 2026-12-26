@@ -1,0 +1,53 @@
+/* ---------- Study ---------- */
+.node.study-node { --node-bg: var(--surface-raised); --node-shade: var(--border); color: var(--accent); }
+.node.study-node.next { --node-bg: var(--accent); --node-shade: color-mix(in oklab, var(--accent) 60%, black); color: #0d1117; }
+.node.study-node svg { width: 32px; height: 32px; }
+.node.study-node.studied { --node-bg: color-mix(in oklab, var(--accent) 22%, var(--surface)); --node-shade: color-mix(in oklab, var(--accent) 40%, black); }
+.study-count { color: var(--text-muted); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
+.study-bar span { background: var(--accent); }
+.study-title { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 900; text-wrap: balance; }
+.study-text { font-size: 16px; color: var(--text); }
+.study-text code, .takeaway code { font-size: 0.9em; }
+.diagram-frame { margin: 0; }
+.diagram { display: block; width: 100%; height: auto; font-family: var(--font); }
+.d-group rect { fill: color-mix(in oklab, var(--accent) 6%, transparent); stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.d-group-label { fill: var(--text-muted); font-size: 12px; font-weight: 800; }
+.d-box rect { stroke-width: 2; }
+.d-label { font-size: 13px; font-weight: 800; fill: var(--text); }
+.d-box.tone-neutral rect { fill: var(--surface-raised); stroke: var(--border-strong); }
+.d-box.tone-accent rect { fill: color-mix(in oklab, var(--accent) 22%, var(--surface)); stroke: var(--accent); }
+.d-box.tone-primary rect { fill: color-mix(in oklab, var(--primary) 22%, var(--surface)); stroke: var(--primary); }
+.d-box.tone-good rect { fill: var(--success-soft); stroke: var(--success); }
+.d-box.tone-bad rect { fill: var(--danger-soft); stroke: var(--danger); }
+.d-box.tone-warn rect { fill: color-mix(in oklab, var(--warning) 16%, var(--surface)); stroke: var(--warning); }
+.d-arrow { stroke: var(--text-muted); stroke-width: 2; }
+.d-arrowhead { fill: var(--text-muted); }
+.d-arrow-label { fill: var(--text-muted); font-size: 11px; font-weight: 800; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.d-note { font-size: 12px; font-weight: 700; fill: var(--text-muted); }
+.d-note.tone-accent { fill: var(--accent); }
+.d-note.tone-good { fill: var(--success); }
+.d-note.tone-bad { fill: var(--danger); }
+.d-note.tone-warn { fill: var(--warning); }
+.d-note.tone-primary { fill: var(--primary); }
+/* Narrow screens: the diagram runs nearly edge to edge and its type grows, so labels stay
+   readable at the smaller scale; fitDiagramText() in diagram.js shrinks any label that would overflow. */
+@media (max-width: 520px) {
+  .diagram-frame { margin-inline: -8px; }
+  .d-label { font-size: 19px; }
+  .d-arrow-label { font-size: 12.5px; }
+  .d-group-label { font-size: 15px; }
+  .d-note { font-size: 16px; }
+}
+.has-vertical .diagram:nth-of-type(2) { display: none; }
+@media (max-width: 520px) {
+  .has-vertical .diagram:first-of-type { display: none; }
+  /* Drawn 360 wide, so it shows near 1:1 on a phone and needs no enlarged type. */
+  .has-vertical .diagram:nth-of-type(2) { display: block; max-width: 420px; margin-inline: auto; }
+  .has-vertical .d-label { font-size: 14px; }
+  .has-vertical :is(.d-arrow-label, .d-note, .d-group-label) { font-size: 12.5px; }
+}
+.takeaway {
+  margin: 0; display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent);
+  font-weight: 800;
+}

@@ -83,6 +83,8 @@ const MIN_FONT_PX = 9;
 // mixes sizes. Runs after the SVG is in the document.
 export function fitDiagramText(root) {
   for (const svg of root.querySelectorAll('svg.diagram')) {
+    if (!svg.checkVisibility()) continue;
+    for (const text of svg.querySelectorAll('text')) text.style.fontSize = '';
     const [, , width] = svg.getAttribute('viewBox').split(' ').map(Number);
     const boxRatios = [...svg.querySelectorAll('.d-box')].map((box) => {
       const rect = box.querySelector('rect').getBBox();

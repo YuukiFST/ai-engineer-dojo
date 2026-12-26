@@ -14,7 +14,7 @@ function lessonNode(lesson, state, position, isNext) {
   return `
     <li class="node-slot ${isNext ? 'has-bubble' : ''}" style="--offset:${offset}px">
       ${bubble}
-      <button class="node ${state} ${isNext ? 'next' : ''}" data-action="start-lesson" data-lesson="${lesson.id}" ${state === 'locked' ? 'disabled' : ''}
+      <button class="node ${state} ${isNext ? 'next' : ''}" data-action="${state === 'locked' ? 'explain-lock' : 'start-lesson'}" data-lesson="${lesson.id}"
         aria-label="Lição ${lesson.index + 1}, ${NODE_LABEL[state]}">${NODE_ICON[state]}</button>
     </li>`;
 }

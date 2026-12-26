@@ -9,19 +9,20 @@ function promptHeader(question, topic, session) {
   return `
     <p class="lesson-kicker">${session.isRetry ? '<span class="retry-tag">Revisão de erro</span>' : ''}<span class="kicker-icon" aria-hidden="true">${topic.icon}</span>${escapeHtml(topic.title)} · ${kind}</p>
     <div class="prompt-row">
-      <img class="prompt-mascot" src="icons/mascot.png" alt="" width="88" height="88">
+      <img class="prompt-mascot" src="icons/mascot.webp" alt="" width="88" height="88">
       <h1 class="prompt-bubble" data-testid="prompt">${escapeHtml(question.prompt)}</h1>
     </div>`;
 }
 
 function choiceOptions(question, session) {
   const answered = session.phase === 'feedback';
+  const tabStop = Math.max(0, session.selectedOption ?? 0);
   return `<div class="options" role="radiogroup" aria-label="Opções">${question.options
     .map((option, index) => {
       let state = index === session.selectedOption ? 'selected' : '';
       if (answered && index === question.correct) state = 'correct';
       else if (answered && index === session.selectedOption) state = 'wrong';
-      return `<button class="option ${state}" role="radio" aria-checked="${index === session.selectedOption}" data-action="select-option" data-index="${index}" ${answered ? 'disabled' : ''}>
+      return `<button class="option ${state}" role="radio" aria-checked="${index === session.selectedOption}" tabindex="${index === tabStop ? 0 : -1}" data-action="select-option" data-index="${index}" ${answered ? 'disabled' : ''}>
           <kbd class="option-key">${index + 1}</kbd><span>${escapeHtml(option)}</span></button>`;
     })
     .join('')}</div>`;
@@ -84,7 +85,7 @@ function feedbackFooter(question, session) {
     <div class="feedback-body" tabindex="0" role="region" aria-label="Resultado e explicação">
       <div class="feedback-head">
         <span class="feedback-icon">${tone === 'bad' ? ICONS.cross : ICONS.check}</span>
-        <h2 data-testid="feedback">${FEEDBACK_TITLE[tone]}</h2>
+        <h2 data-testid="feedback" tabindex="-1">${FEEDBACK_TITLE[tone]}</h2>
         <span class="feedback-xp">+${session.lastXp} XP</span>${combo}${heart}
       </div>
       ${detail}${explanation}

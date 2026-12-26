@@ -1,3 +1,5 @@
+import { dayKey, MAX_BOX } from './srs.js';
+
 export const STORAGE_KEY = 'dojo-ai-engineer:v1';
 // Unreadable saved progress is copied here before the app starts over, so it is never lost silently.
 export const CORRUPT_KEY = `${STORAGE_KEY}:corrupt`;
@@ -19,8 +21,39 @@ function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// A real calendar day as "AAAA-MM-DD": every due date and streak is computed from these keys.
+function isDayKey(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return dayKey(new Date(`${value}T00:00:00`)) === value;
+}
+
+const countOf = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+const dayOrNull = (value) => (isDayKey(value) ? value : null);
+
 function isValidCard(card) {
-  return isObject(card) && Number.isInteger(card.box) && typeof card.due === 'string';
+  return isObject(card) && Number.isInteger(card.box) && card.box >= 0 && card.box <= MAX_BOX && isDayKey(card.due);
+}
+
+function parseCard({ box, due, reviews, lapses }) {
+  return { box, due, reviews: countOf(reviews), lapses: countOf(lapses) };
+}
+
+function parseStats(raw) {
+  const streak = isObject(raw.streak) ? raw.streak : {};
+  const daily = isObject(raw.daily) ? raw.daily : {};
+  return {
+    xp: countOf(raw.xp),
+    streak: { count: countOf(streak.count), lastDay: dayOrNull(streak.lastDay), best: countOf(streak.best) },
+    daily: { day: dayOrNull(daily.day), xp: countOf(daily.xp) },
+  };
+}
+
+function parseSettings(raw, defaults) {
+  if (!isObject(raw)) return defaults;
+  return {
+    dailyGoal: DAILY_GOAL_OPTIONS.includes(raw.dailyGoal) ? raw.dailyGoal : defaults.dailyGoal,
+    sound: typeof raw.sound === 'boolean' ? raw.sound : defaults.sound,
+  };
 }
 
 // Parses untrusted JSON (localStorage or an imported backup) into a progress object.
@@ -34,19 +67,14 @@ export function parseProgress(json) {
   if (!isObject(raw) || raw.version !== 1 || !isObject(raw.cards) || !isObject(raw.stats)) {
     throw new Error(`o arquivo não tem o formato de progresso deste app. ${NEXT_STEP}`);
   }
-  const base = defaultProgress();
-  const cards = Object.fromEntries(Object.entries(raw.cards).filter(([, card]) => isValidCard(card)));
+  const cards = Object.entries(raw.cards).filter(([, card]) => isValidCard(card)).map(([id, card]) => [id, parseCard(card)]);
   return {
     version: 1,
-    cards,
+    cards: Object.fromEntries(cards),
     lessons: isObject(raw.lessons) ? raw.lessons : {},
     study: isObject(raw.study) ? raw.study : {},
-    stats: {
-      xp: Number(raw.stats.xp) || 0,
-      streak: { ...base.stats.streak, ...(isObject(raw.stats.streak) ? raw.stats.streak : {}) },
-      daily: { ...base.stats.daily, ...(isObject(raw.stats.daily) ? raw.stats.daily : {}) },
-    },
-    settings: { ...base.settings, ...(isObject(raw.settings) ? raw.settings : {}) },
+    stats: parseStats(raw.stats),
+    settings: parseSettings(raw.settings, defaultProgress().settings),
   };
 }
 
@@ -63,6 +91,23 @@ export function loadProgress(storage) {
   }
 }
 
+// Returns false when the browser refuses the write (storage full or blocked), so the caller can
+// tell the user; the session goes on in memory.
 export function saveProgress(storage, progress) {
-  storage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Reading window.localStorage throws when the user blocks site data. The stand-in starts empty
+// and refuses writes, so saveProgress reports the problem.
+export function openStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return { getItem: () => null, setItem: () => { throw new Error('localStorage bloqueado'); } };
+  }
 }

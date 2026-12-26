@@ -1,23 +1,29 @@
 import { ALL_QUESTIONS, TOPICS } from './questions/index.js';
-import { buildUnits, findLesson, nextLessonId } from './lessons.js';
+import { downloadProgress, progressSummary } from './backup.js';
+import { buildUnits, findLesson, lessonStates, nextLessonId } from './lessons.js';
+import { registerOffline } from './offline.js';
+import { createRouter, hashFor } from './router.js';
 import { playCue } from './sound.js';
 import {
   applyLessonResult,
-  buildLesson,
   dayKey,
   dueQuestions,
   gradeCard,
   LESSON_BONUS_XP,
   outcomeFromCoverage,
+  REVIEW_SIZE,
   shuffleOptions,
+  weakestQuestions,
   XP_BY_OUTCOME,
 } from './srs.js';
-import { CORRUPT_KEY, defaultProgress, loadProgress, parseProgress, saveProgress } from './storage.js';
+import { CORRUPT_KEY, defaultProgress, loadProgress, openStorage, parseProgress, saveProgress, STORAGE_KEY } from './storage.js';
 import { fitDiagramText } from './views/diagram.js';
 import { confirmDialog } from './views/dialog.js';
 import { lessonView } from './views/lesson.js';
+import { filterLibrary } from './views/library-filter.js';
 import { pathView } from './views/path.js';
 import { studyView } from './views/study.js';
+import { dismissScreenToast, showToast } from './views/toast.js';
 import { failView, finishView, libraryView, profileView, reviewView } from './views/screens.js';
 import { appShell, formatNumber } from './views/ui.js';
 
@@ -25,16 +31,21 @@ const HEARTS_PER_LESSON = 5;
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
 const units = buildUnits(TOPICS);
 const root = document.getElementById('app');
-const storage = window.localStorage;
+const storage = openStorage();
 const today = () => dayKey(new Date());
 
 const loaded = loadProgress(storage);
 let progress = loaded.progress;
 let screen = { name: 'path' };
 let session = null;
+let saveFailed = false;
+const scrollByHash = new Map();
+let shownHash = null;
 
 function persist() {
-  saveProgress(storage, progress);
+  const saved = saveProgress(storage, progress);
+  if (!saved && !saveFailed) showToast('O navegador não deixou salvar o progresso. Exporte em Perfil antes de fechar.', { warning: true });
+  saveFailed = !saved;
 }
 
 function cue(name) {
@@ -45,7 +56,7 @@ const unitById = (topicId) => units.find((unit) => unit.topic.id === topicId);
 
 const SHELL_SCREENS = {
   path: () => pathView({ units, progress, nextId: nextLessonId(units, progress.lessons) }),
-  review: () => reviewView({ dueCount: dueQuestions(ALL_QUESTIONS, progress.cards, today()).length, units, progress }),
+  review: () => reviewView({ dueCount: dueQuestions(ALL_QUESTIONS, progress.cards, today()).length, seenCount: weakestQuestions(ALL_QUESTIONS, progress.cards).length, units, progress }),
   library: () => libraryView({ unit: unitById(screen.topicId), progress, from: screen.from }),
   profile: () => profileView({ progress, today: today(), totalQuestions: ALL_QUESTIONS.length, allQuestions: ALL_QUESTIONS }),
 };
@@ -112,12 +123,48 @@ function render({ keepScroll = false } = {}) {
   }
 }
 
-function go(nextScreen) {
+// Draws the screen the router arrived at. Coming back to a list restores its scroll position.
+function showScreen(nextScreen, { returning = false } = {}) {
+  if (SHELL_SCREENS[screen.name]) scrollByHash.set(shownHash, window.scrollY);
+  dismissScreenToast();
+  // A question about the screen being left is answered "no" by leaving.
+  document.querySelector('dialog[open]')?.close();
+  if (nextScreen.name === 'lesson' && !nextScreen.started) {
+    openLesson(nextScreen.lessonId);
+    return;
+  }
   screen = nextScreen;
+  shownHash = hashFor(screen);
   render();
+  if (returning && scrollByHash.has(shownHash)) {
+    window.scrollTo(0, scrollByHash.get(shownHash));
+    return;
+  }
   // Bring the next lesson into view only when it starts below the fold; near the top the page stays put.
   const next = nextScreen.name === 'path' ? root.querySelector('.node.next') : null;
   if (next && next.getBoundingClientRect().bottom > window.innerHeight - 120) next.scrollIntoView({ block: 'center' });
+}
+
+const inLesson = () => screen.name === 'lesson';
+
+const router = createRouter({
+  units,
+  show: showScreen,
+  // The browser's back button inside a lesson asks first, like the close button and Esc.
+  interceptBack: () => {
+    if (inLesson() && !document.querySelector('dialog[open]')) quitLesson();
+    return inLesson();
+  },
+});
+
+// A lesson asked for by its URL (a reload, a link) starts over; an unknown or locked one opens the path.
+function openLesson(lessonId) {
+  const found = findLesson(units, lessonId);
+  if (!found || lessonStates(found.unit, progress.lessons)[found.lesson.index] === 'locked') {
+    router.close();
+    return;
+  }
+  startLesson(lessonId);
 }
 
 function startSession(questions, source) {
@@ -137,7 +184,7 @@ function startSession(questions, source) {
     xp: 0,
     startedAt: Date.now(),
   };
-  go({ name: 'lesson' });
+  router.open({ name: 'lesson', lessonId: source.lessonId, started: true });
 }
 
 function startLesson(lessonId) {
@@ -168,11 +215,15 @@ function recordOutcome(outcome) {
   session.phase = 'feedback';
   cue(outcome === 'bad' ? 'bad' : 'good');
   render({ keepScroll: true });
+  // The checked control is gone; the result takes focus, so a screen reader announces it.
+  root.querySelector('[data-testid="feedback"]').focus({ preventScroll: true });
 }
 
 function nextQuestion() {
+  // The result screen arrives a moment after the last answer; a second click must not count twice.
+  if (session.finished) return;
   if (session.hearts <= 0) {
-    go({ name: 'fail' });
+    showScreen({ name: 'fail' });
     return;
   }
   session.index += 1;
@@ -192,6 +243,7 @@ function nextQuestion() {
 }
 
 function finishSession() {
+  session.finished = true;
   const outcomes = Object.values(session.firstTryOutcomes);
   const earnedXp = session.xp + LESSON_BONUS_XP;
   progress.stats = applyLessonResult(progress.stats, earnedXp, today());
@@ -207,7 +259,7 @@ function finishSession() {
     total: outcomes.length,
     durationMs: Date.now() - session.startedAt,
   };
-  go({ name: 'finish', summary });
+  router.close({ name: 'finish', summary });
 }
 
 function checkAnswer() {
@@ -219,18 +271,6 @@ function checkAnswer() {
   }
   recordOutcome(outcomeFromCoverage(session.checkedPoints.length, question.keyPoints.length));
 }
-
-function exportProgress() {
-  const blob = new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `ai-engineer-dojo-progresso-${today()}.json`;
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
-
-const lessonCount = (p) => Object.keys(p.lessons).length;
-const progressSummary = (p) => `${formatNumber(p.stats.xp)} XP e ${formatNumber(lessonCount(p))} ${lessonCount(p) === 1 ? 'lição' : 'lições'}`;
 
 async function importProgress(file) {
   let imported;
@@ -250,7 +290,7 @@ async function importProgress(file) {
   if (!replace) return;
   progress = imported;
   persist();
-  go({ name: 'path' });
+  router.open({ name: 'path' });
 }
 
 async function resetProgress() {
@@ -265,22 +305,7 @@ async function resetProgress() {
   if (!erase) return;
   progress = defaultProgress();
   persist();
-  go({ name: 'path' });
-}
-
-// Typed text in the guide search hides the questions that do not match (accents ignored).
-const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-function filterLibrary(query) {
-  const needle = normalize(query.trim());
-  let shown = 0;
-  for (const item of root.querySelectorAll('.library-item')) {
-    const match = !needle || normalize(item.querySelector('summary').textContent).includes(needle);
-    item.hidden = !match;
-    if (match) shown += 1;
-  }
-  const empty = root.querySelector('.library-empty');
-  empty.hidden = shown > 0;
-  empty.textContent = `Nenhuma pergunta com “${query.trim()}”.`;
+  router.open({ name: 'path' });
 }
 
 // Finishing the study cards marks the unit as read and goes straight to its
@@ -291,7 +316,7 @@ function finishStudy() {
   persist();
   const lesson = unit.lessons.find((candidate) => !progress.lessons[candidate.id]);
   if (lesson) startLesson(lesson.id);
-  else go({ name: 'path' });
+  else router.open({ name: 'path' });
 }
 
 async function quitLesson() {
@@ -301,21 +326,28 @@ async function quitLesson() {
     confirmLabel: 'Sair',
     cancelLabel: 'Continuar lição',
   });
-  if (leave) go({ name: 'path' });
+  if (leave) router.close();
+}
+
+function explainLock({ dataset }) {
+  const { unit } = findLesson(units, dataset.lesson);
+  const current = lessonStates(unit, progress.lessons).indexOf('current') + 1;
+  showToast(`Conclua a lição ${current} de ${unit.topic.title} para liberar esta.`);
 }
 
 const actions = {
-  nav: (el) => go({ name: el.dataset.screen }),
-  'go-path': () => go({ name: 'path' }),
-  'open-library': (el) => go({ name: 'library', topicId: el.dataset.topic, from: el.dataset.from ?? 'path' }),
-  'open-study': (el) => go({ name: 'study', topicId: el.dataset.topic, cardIndex: 0 }),
-  'study-next': () => go({ ...screen, cardIndex: screen.cardIndex + 1 }),
-  'study-prev': () => go({ ...screen, cardIndex: screen.cardIndex - 1 }),
-  'study-close': () => go({ name: 'path' }),
+  nav: (el) => router.open({ name: el.dataset.screen }),
+  'go-path': () => router.open({ name: 'path' }),
+  'open-library': (el) => router.open({ name: 'library', topicId: el.dataset.topic, from: el.dataset.from ?? 'path' }),
+  'open-study': (el) => router.open({ name: 'study', topicId: el.dataset.topic, cardIndex: 0 }),
+  'study-next': () => router.open({ ...screen, cardIndex: screen.cardIndex + 1 }),
+  'study-prev': () => router.open({ ...screen, cardIndex: screen.cardIndex - 1 }),
+  'study-close': () => router.close(),
   'study-finish': finishStudy,
   'start-lesson': (el) => startLesson(el.dataset.lesson),
-  'start-review': () => startSession(dueQuestions(ALL_QUESTIONS, progress.cards, today()).slice(0, 8), { kind: 'review' }),
-  'start-practice': () => startSession(buildLesson(ALL_QUESTIONS, progress.cards, today()), { kind: 'review' }),
+  'explain-lock': explainLock,
+  'start-review': () => startSession(dueQuestions(ALL_QUESTIONS, progress.cards, today()).slice(0, REVIEW_SIZE), { kind: 'review' }),
+  'start-practice': () => startSession(weakestQuestions(ALL_QUESTIONS, progress.cards).slice(0, REVIEW_SIZE), { kind: 'review' }),
   'retry-lesson': () => {
     const { source, queue } = session;
     if (source.kind === 'lesson') startLesson(source.lessonId);
@@ -345,7 +377,7 @@ const actions = {
   },
   check: checkAnswer,
   next: nextQuestion,
-  export: exportProgress,
+  export: () => downloadProgress(progress, today()),
   reset: resetProgress,
 };
 
@@ -355,6 +387,7 @@ function selectOption(index) {
     const selected = Number(option.dataset.index) === index;
     option.classList.toggle('selected', selected);
     option.setAttribute('aria-checked', String(selected));
+    option.tabIndex = selected ? 0 : -1;
   }
   root.querySelector('[data-action="check"]').disabled = false;
 }
@@ -367,7 +400,7 @@ root.addEventListener('click', (event) => {
 
 root.addEventListener('input', (event) => {
   if (event.target.dataset.input === 'draft') session.draft = event.target.value;
-  if (event.target.dataset.input === 'library-search') filterLibrary(event.target.value);
+  if (event.target.dataset.input === 'library-search') filterLibrary(root, event.target.value);
 });
 
 root.addEventListener('change', (event) => {
@@ -387,27 +420,59 @@ root.addEventListener('change', (event) => {
   }
 });
 
+// Another tab of the app saved progress: take it over, so this tab never writes back an old copy.
+window.addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  progress = loadProgress(storage).progress;
+  if (SHELL_SCREENS[screen.name]) render({ keepScroll: true });
+});
+
+const OPTION_STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+// Arrow keys move through the options, as in any radio group.
+function stepOption(target, step) {
+  const options = [...root.querySelectorAll('.option')];
+  const index = (options.indexOf(target) + step + options.length) % options.length;
+  selectOption(index);
+  options[index].focus();
+}
+
 // Lesson and study shortcuts: 1-9 pick an option, Enter runs the footer's main button,
 // arrows page the study cards, Esc leaves. Enter on a focused control keeps its own meaning.
 document.addEventListener('keydown', (event) => {
   if (document.querySelector('dialog[open]')) return;
-  if (event.key === 'Enter' && event.target.closest('button, summary, a, select, input')) return;
+  if (event.key === 'Enter' && event.repeat) {
+    if (event.target.tagName !== 'TEXTAREA') event.preventDefault();
+    return;
+  }
+  // Enter on the option already chosen checks the answer; on any other control it keeps its meaning.
+  const onChosenOption = event.target.closest('.option[aria-checked="true"]');
+  if (event.key === 'Enter' && !onChosenOption && event.target.closest('button, summary, a, select, input')) return;
   if (screen.name === 'study') {
-    if (event.key === 'Escape') go({ name: 'path' });
+    if (event.key === 'Escape') router.close();
     if (event.key === 'Enter' || event.key === 'ArrowRight') root.querySelector('.study-footer .btn-primary')?.click();
     if (event.key === 'ArrowLeft') root.querySelector('[data-action="study-prev"]')?.click();
     return;
   }
-  if (screen.name !== 'lesson' || !session) return;
+  if (!inLesson()) return;
   const typing = event.target.tagName === 'TEXTAREA';
   if (event.key === 'Escape') {
+    // The same key press would close the dialog it opens.
+    event.preventDefault();
     quitLesson();
     return;
   }
   const question = session.queue[session.index];
   const optionIndex = Number(event.key) - 1;
-  if (!typing && question.type === 'choice' && session.phase === 'answer' && question.options[optionIndex]) {
+  const modified = event.ctrlKey || event.metaKey || event.altKey;
+  if (!modified && OPTION_STEP[event.key] && event.target.closest('.option')) {
+    event.preventDefault();
+    stepOption(event.target.closest('.option'), OPTION_STEP[event.key]);
+    return;
+  }
+  if (!typing && !modified && question.type === 'choice' && session.phase === 'answer' && question.options[optionIndex]) {
     selectOption(optionIndex);
+    root.querySelectorAll('.option')[optionIndex].focus();
     return;
   }
   if (event.key === 'Enter' && (!typing || event.ctrlKey || event.metaKey)) {
@@ -418,7 +483,8 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-render();
+router.start();
+window.matchMedia('(max-width: 520px)').addEventListener('change', () => fitDiagramText(root));
 if (loaded.recovered) {
   confirmDialog({
     title: 'Não deu para ler o progresso salvo',
@@ -430,6 +496,4 @@ if (loaded.recovered) {
 // iOS Safari only applies :active (the pressed look) when the page has a touch listener.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
-}
+registerOffline();

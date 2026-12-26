@@ -6,8 +6,8 @@ A última revisão seguiu o ui-playbook do dono (todas as regras com veredito); 
 
 ## Identidade
 
-- **Mascote:** o robô azul e verde. A arte original é `icons/logo-source.png`; nas telas use `icons/mascot.png`, um recorte de 400px com fundo transparente (sem o quadrado escuro do ícone). Aparece na pergunta (balão de fala), no fim de lição, no perfil e na marca do trilho lateral. Os ícones do PWA (`icon-*.png`) continuam com fundo.
-- **Fonte:** Nunito (600 a 900, com itálico carregado), arredondada e pesada. Rótulos de botão em caixa alta com espaçamento de 0.06em. Suavização `antialiased` no `body`.
+- **Mascote:** o robô azul e verde. A arte original é `icons/logo-source.png`; nas telas use `icons/mascot.webp`, um recorte de 400px com fundo transparente (sem o quadrado escuro do ícone). Aparece na pergunta (balão de fala), no fim de lição, no perfil e na marca do trilho lateral. Os ícones do PWA (`icon-*.png`) continuam com fundo.
+- **Fonte:** Nunito (600 a 900, com itálico, servida de `fonts/`), arredondada e pesada. Rótulos de botão em caixa alta com espaçamento de 0.06em. Suavização `antialiased` no `body`.
 - **Fundo quase preto** (`#0d1117`, paleta escura do GitHub), por preferência do dono.
 
 ## Tokens (`css/styles.css`, bloco `:root`)
@@ -42,10 +42,16 @@ Não escreva cores soltas no CSS: use ou crie um token.
 - **Guia de respostas:** campo de busca que filtra as perguntas sem acento/maiúsculas, nível escrito ("Nível 2/5") ao lado do ponto colorido, e o link de voltar leva para onde o guia foi aberto (Trilha ou Revisar).
 - **Nó "Estudar":** abre cada unidade; superfície elevada com o ícone de livro na cor da unidade; quando é o próximo passo fica preenchido com a cor da unidade; depois de lido, fundo tingido.
 - **Diagramas de estudo:** SVG gerado de uma especificação declarativa (`js/views/diagram.js`), nunca imagem, sem moldura própria. Boxes com raio 10, fundo misturado com a cor do tom e contorno de 2px; setas cinza (`--text-muted`) que param 4 unidades antes da borda; rótulo de seta acima da linha nas horizontais e ao lado nas verticais; rótulos de grupo sem caixa alta. Abaixo de 520px a fonte do SVG sobe (rótulos 19px, notas 16px, setas 12,5px) e `fitDiagramText()` reduz, por tipo de texto, para o maior tamanho em que tudo cabe. O tamanho é calculado numa medição só, porque o Chrome não atualiza `getBBox()` de texto SVG logo depois de mudar a fonte.
+- **Diagramas verticais:** `verticalSpec()` (`js/views/diagram-vertical.js`) gira a mesma especificação para telas de até 520px, com 360 de largura e fonte 14px. Devolve `null` quando girar não ajuda ou seria enganoso (seta cruzando uma box, moldura cobrindo box alheia), e o original fica. Legendas não citam direção ("depois dele", não "à direita dele").
+- **Aviso curto:** `showToast()` (`js/views/toast.js`), uma linha de status acima da barra inferior, por 4 segundos. Tocar numa lição bloqueada diz qual lição a libera.
+- **Catálogo de estados:** `catalogo.html` mostra todas as telas e estados. Uma tela ou estado novo entra em `STATES` (`js/catalog.js`), e os testes passam a cobri-lo.
 
 ## Foco e teclado
 
 - Depois de uma ação dentro da mesma tela, o foco volta ao mesmo controle (`focusSelector()` em `js/app.js`). Ao trocar de tela, o foco vai para o título (`tabindex="-1"`, sem anel) e o `document.title` muda.
+- Depois de verificar uma resposta, o foco vai para o título do resultado, para o leitor de tela anunciá-lo.
+- Nas opções de múltipla escolha, as setas movem a seleção; os números de 1 a 9 escolhem direto.
+- O botão voltar do navegador volta para a tela que abriu a atual e, dentro de uma lição, pergunta antes de sair. Lições e cards de estudo terminados não deixam entradas no histórico.
 - Enter num controle focado mantém o significado dele; só fora de controles o Enter aciona o botão principal do rodapé.
 - Marcar um ponto-chave ou escolher uma opção atualiza só aquele elemento, para não fechar o painel "Resposta modelo" aberto.
 
@@ -57,10 +63,6 @@ Não escreva cores soltas no CSS: use ou crie um token.
 
 ## Pendências
 
-- Diagramas ainda correm da esquerda para a direita no celular; um layout vertical exigiria uma segunda especificação.
-- Sem rotas na URL: recarregar volta para a Trilha e o gesto de voltar do celular fecha o app instalado. Proposta: `#/revisar`, `#/perfil`, `#/guia/<id>` com `pushState`.
-- Tocar numa lição bloqueada não explica o motivo.
-- Não existe uma página de catálogo de estados para conferir telas lado a lado.
+- 38 dos 79 diagramas não têm versão vertical (tabelas, ciclos de duas colunas, notas presas a um ponto) e aparecem no celular com o desenho original reduzido.
 - Conferido só em emulação do Chrome, ainda não num celular real.
 - A medição de alinhamento fino (1px) não foi refeita depois da última revisão.
-- Não há teste automático que impeça os problemas corrigidos de voltar (checagens do ui-playbook, sobreposição nos diagramas, contraste).
