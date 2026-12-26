@@ -17,7 +17,7 @@ export function finishView({ summary, progress, today }) {
   const streak = currentStreak(progress.stats, today);
   return `
     <div class="result">
-      <img class="result-mascot" src="icons/mascot.png" alt="" width="200" height="200">
+      <img class="result-mascot" src="icons/mascot.webp" alt="" width="200" height="200">
       <h1>Lição concluída!</h1>
       <p class="muted">Sequência de ${formatNumber(streak)} ${streak === 1 ? 'dia' : 'dias'}. Volte amanhã para manter.</p>
       <div class="result-cards">
@@ -32,7 +32,7 @@ export function finishView({ summary, progress, today }) {
 export function failView() {
   return `
     <div class="result">
-      <img class="result-mascot sad" src="icons/mascot.png" alt="" width="200" height="200">
+      <img class="result-mascot sad" src="icons/mascot.webp" alt="" width="200" height="200">
       <h1>Acabaram as vidas</h1>
       <p class="muted">Leia o guia da unidade e tente de novo. Suas respostas já estão salvas para revisão.</p>
       <button class="btn btn-primary" data-action="retry-lesson">Tentar de novo</button>
@@ -40,7 +40,23 @@ export function failView() {
     </div>`;
 }
 
-export function reviewView({ dueCount, units, progress }) {
+function reviewCard(dueCount, seenCount) {
+  if (dueCount > 0) {
+    return `<h1>${dueCount} ${dueCount === 1 ? 'pergunta para revisar' : 'perguntas para revisar'}</h1>
+       <p class="muted">Revise hoje: é no dia certo que a resposta fixa na memória.</p>
+       <button class="btn btn-primary" data-action="start-review">Revisar agora</button>`;
+  }
+  if (seenCount === 0) {
+    return `<h1>Nada para revisar ainda</h1>
+       <p class="muted">As perguntas que você responde na trilha voltam aqui no dia certo de revisar.</p>
+       <button class="btn btn-primary" data-action="go-path">Ir para a trilha</button>`;
+  }
+  return `<h1>Nada para revisar hoje</h1>
+       <p class="muted">Treine as perguntas mais fracas enquanto nenhuma revisão vence. Acerto adiantado não muda a data da revisão.</p>
+       <button class="btn btn-primary" data-action="start-practice">Praticar as mais fracas</button>`;
+}
+
+export function reviewView({ dueCount, seenCount, units, progress }) {
   const guides = units
     .map((unit) => `
       <button class="row" data-action="open-library" data-topic="${unit.topic.id}" data-from="review" style="--accent:${unit.accent}">
@@ -49,15 +65,8 @@ export function reviewView({ dueCount, units, progress }) {
         <span class="row-chevron" aria-hidden="true">›</span>
       </button>`)
     .join('');
-  const reviewCard = dueCount > 0
-    ? `<h1>${dueCount} ${dueCount === 1 ? 'pergunta para revisar' : 'perguntas para revisar'}</h1>
-       <p class="muted">Revise hoje: é no dia certo que a resposta fixa na memória.</p>
-       <button class="btn btn-primary" data-action="start-review">Revisar agora</button>`
-    : `<h1>Nada para revisar hoje</h1>
-       <p class="muted">Treine as perguntas mais fracas enquanto nenhuma revisão vence.</p>
-       <button class="btn btn-primary" data-action="start-practice">Praticar as mais fracas</button>`;
   return `
-    <section class="card hero-card">${reviewCard}</section>
+    <section class="card hero-card">${reviewCard(dueCount, seenCount)}</section>
     <section class="group">
       <h2 class="section-title">Guias de resposta</h2>
       <div class="rows">${guides}</div>
@@ -109,7 +118,7 @@ export function profileView({ progress, totalQuestions, allQuestions }) {
     .join('');
   return `
     <section class="profile-head">
-      <img src="icons/mascot.png" alt="" width="88" height="88">
+      <img src="icons/mascot.webp" alt="" width="88" height="88">
       <h1>Seu progresso</h1>
     </section>
     <div class="stat-grid">${stats}</div>

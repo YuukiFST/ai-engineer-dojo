@@ -1,5 +1,5 @@
 // Checks the question bank and study cards: unique ids, required fields per
-// type, valid answer index, and diagrams that reference real boxes and fit
+// type, valid answer index, right answers that do not stand out by length, and diagrams that reference real boxes and fit
 // their canvas. Run: npm run check
 import { ALL_QUESTIONS, TOPICS } from '../js/questions/index.js';
 
@@ -69,6 +69,21 @@ for (const topic of TOPICS) {
     if (card.takeaway !== undefined && typeof card.takeaway !== 'string') errors.push(`${where}: takeaway deve ser string`);
     if (card.diagram) checkDiagram(card.diagram, where);
   }
+}
+
+// A right answer that is usually the longest option can be picked without knowing the subject.
+const MAX_LENGTH_RATIO = 1.25;
+const MAX_LONGEST_SHARE = 0.35;
+const choices = ALL_QUESTIONS.filter((question) => question.type === 'choice' && question.options?.[question.correct]);
+let longestIsRight = 0;
+for (const { topicId, id, options, correct } of choices) {
+  const lengths = options.map((option) => option.length);
+  const ratio = lengths[correct] / (lengths.reduce((sum, length) => sum + length, 0) / lengths.length);
+  if (ratio > MAX_LENGTH_RATIO) errors.push(`${topicId}/${id}: a opção certa se entrega pelo tamanho (${ratio.toFixed(2)}x a média)`);
+  if (lengths.every((length, index) => index === correct || length < lengths[correct])) longestIsRight += 1;
+}
+if (longestIsRight / choices.length > MAX_LONGEST_SHARE) {
+  errors.push(`a opção certa é a mais longa em ${longestIsRight} de ${choices.length} perguntas; o limite é ${MAX_LONGEST_SHARE * 100}%`);
 }
 
 if (errors.length) {

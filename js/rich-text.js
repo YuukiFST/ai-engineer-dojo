@@ -6,11 +6,17 @@ export function escapeHtml(text) {
     .replaceAll('"', '&quot;');
 }
 
+const CODE_SPAN = /`([^`]+)`/g;
+
+// Code spans leave the text before bold and italic run, so an asterisk inside code stays an
+// asterisk and bold text can still contain code. \u0000 cannot appear in the question bank.
 function renderInline(text) {
+  const spans = [];
   return escapeHtml(text)
-    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(CODE_SPAN, (_, code) => `\u0000${spans.push(code) - 1}\u0000`)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${spans[index]}</code>`);
 }
 
 const LIST_PATTERNS = [

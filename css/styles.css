@@ -1,3 +1,15 @@
+/* ---------- Font (self-hosted, latin subset; license in fonts/OFL.txt) ---------- */
+@font-face {
+  font-family: 'Nunito'; font-style: normal; font-weight: 600 900; font-display: swap;
+  src: url('../fonts/nunito.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Nunito'; font-style: italic; font-weight: 600 900; font-display: swap;
+  src: url('../fonts/nunito-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---------- Tokens ---------- */
 :root {
   color-scheme: dark;
@@ -216,7 +228,7 @@ label.btn:has(input:focus-visible) { outline: 3px solid var(--primary); outline-
 }
 .node:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 0 0 var(--node-shade); }
 .node.done { --node-bg: var(--warning); --node-shade: var(--warning-shade); }
-.node.locked { --node-bg: var(--surface-raised); --node-shade: var(--border); color: var(--text-muted); cursor: not-allowed; font-size: 28px; }
+.node.locked { --node-bg: var(--surface-raised); --node-shade: var(--border); color: var(--text-muted); font-size: 28px; }
 .node.next { outline: 6px solid color-mix(in oklab, var(--accent) 35%, transparent); outline-offset: 6px; }
 .node.next:focus-visible { outline: 4px solid var(--text); outline-offset: 6px; }
 .start-bubble {
@@ -427,6 +439,19 @@ pre code { background: none; padding: 0; }
 /* Static first paint inside #app, replaced by the first render. */
 .boot { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--text-muted); font-weight: 900; font-size: 18px; }
 
+/* ---------- Toast: one short status above the bottom bar ---------- */
+.toast {
+  position: fixed; z-index: 20; left: 50%; translate: -50% 0;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 12px var(--inset);
+  border-radius: var(--radius-md); background: var(--surface-raised); font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--border-strong), 0 12px 32px rgb(0 0 0 / 50%);
+  animation: toast-in 160ms var(--ease-out);
+}
+.toast:empty { display: none; }
+@media (min-width: 900px) { .toast { bottom: 32px; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
 /* ---------- Confirm dialog ---------- */
 .confirm-dialog {
   width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--radius-lg);
@@ -439,52 +464,6 @@ pre code { background: none; padding: 0; }
 .confirm-dialog .button-row { margin-top: 8px; }
 @media (max-width: 480px) { .confirm-dialog .button-row { flex-direction: column-reverse; } }
 @keyframes dialog-in { from { opacity: 0; scale: 0.97; } }
-
-/* ---------- Study ---------- */
-.node.study-node { --node-bg: var(--surface-raised); --node-shade: var(--border); color: var(--accent); }
-.node.study-node.next { --node-bg: var(--accent); --node-shade: color-mix(in oklab, var(--accent) 60%, black); color: #0d1117; }
-.node.study-node svg { width: 32px; height: 32px; }
-.node.study-node.studied { --node-bg: color-mix(in oklab, var(--accent) 22%, var(--surface)); --node-shade: color-mix(in oklab, var(--accent) 40%, black); }
-.study-count { color: var(--text-muted); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
-.study-bar span { background: var(--accent); }
-.study-title { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 900; text-wrap: balance; }
-.study-text { font-size: 16px; color: var(--text); }
-.study-text code, .takeaway code { font-size: 0.9em; }
-.diagram-frame { margin: 0; }
-.diagram { display: block; width: 100%; height: auto; font-family: var(--font); }
-.d-group rect { fill: color-mix(in oklab, var(--accent) 6%, transparent); stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.d-group-label { fill: var(--text-muted); font-size: 12px; font-weight: 800; }
-.d-box rect { stroke-width: 2; }
-.d-label { font-size: 13px; font-weight: 800; fill: var(--text); }
-.d-box.tone-neutral rect { fill: var(--surface-raised); stroke: var(--border-strong); }
-.d-box.tone-accent rect { fill: color-mix(in oklab, var(--accent) 22%, var(--surface)); stroke: var(--accent); }
-.d-box.tone-primary rect { fill: color-mix(in oklab, var(--primary) 22%, var(--surface)); stroke: var(--primary); }
-.d-box.tone-good rect { fill: var(--success-soft); stroke: var(--success); }
-.d-box.tone-bad rect { fill: var(--danger-soft); stroke: var(--danger); }
-.d-box.tone-warn rect { fill: color-mix(in oklab, var(--warning) 16%, var(--surface)); stroke: var(--warning); }
-.d-arrow { stroke: var(--text-muted); stroke-width: 2; }
-.d-arrowhead { fill: var(--text-muted); }
-.d-arrow-label { fill: var(--text-muted); font-size: 11px; font-weight: 800; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-.d-note { font-size: 12px; font-weight: 700; fill: var(--text-muted); }
-.d-note.tone-accent { fill: var(--accent); }
-.d-note.tone-good { fill: var(--success); }
-.d-note.tone-bad { fill: var(--danger); }
-.d-note.tone-warn { fill: var(--warning); }
-.d-note.tone-primary { fill: var(--primary); }
-/* Narrow screens: the diagram runs nearly edge to edge and its type grows, so labels stay
-   readable at the smaller scale; fitDiagramText() in diagram.js shrinks any label that would overflow. */
-@media (max-width: 520px) {
-  .diagram-frame { margin-inline: -8px; }
-  .d-label { font-size: 19px; }
-  .d-arrow-label { font-size: 12.5px; }
-  .d-group-label { font-size: 15px; }
-  .d-note { font-size: 16px; }
-}
-.takeaway {
-  margin: 0; display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent);
-  font-weight: 800;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }

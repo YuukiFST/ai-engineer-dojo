@@ -76,7 +76,7 @@ export function navBar(activeScreen, dueCount) {
   }).join('');
   return `
     <nav class="navbar" aria-label="Navegação principal">
-      <div class="brand"><img src="icons/mascot.png" alt="" width="40" height="40"><span>AI Dojo</span></div>
+      <div class="brand"><img src="icons/mascot.webp" alt="" width="40" height="40"><span>AI Dojo</span></div>
       ${items}
     </nav>`;
 }

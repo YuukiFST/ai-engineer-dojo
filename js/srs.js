@@ -3,7 +3,7 @@
 export const BOX_INTERVAL_DAYS = [0, 1, 3, 7, 16, 35];
 export const MAX_BOX = BOX_INTERVAL_DAYS.length - 1;
 export const MASTERED_BOX = 3;
-export const LESSON_SIZE = 8;
+export const REVIEW_SIZE = 8;
 export const XP_BY_OUTCOME = { good: 10, partial: 5, bad: 1 };
 export const LESSON_BONUS_XP = 5;
 
@@ -29,7 +29,10 @@ export function outcomeFromCoverage(checkedCount, totalCount) {
   return 'bad';
 }
 
+// A right answer only climbs a box when the card was due: repeating a lesson on the same day
+// proves short-term memory, so it must not push the next review weeks away.
 export function gradeCard(card, outcome, today) {
+  if (outcome === 'good' && card && card.due > today) return { ...card, reviews: card.reviews + 1 };
   const previousBox = card?.box ?? 0;
   let box = 1;
   if (outcome === 'good') box = Math.min(MAX_BOX, previousBox + 1);
@@ -51,21 +54,12 @@ export function dueQuestions(questions, cards, today) {
   return questions.filter((q) => cards[q.id] && cards[q.id].due <= today).sort(byDueDate(cards));
 }
 
-export function newQuestions(questions, cards) {
-  return questions.filter((q) => !cards[q.id]);
-}
-
-// Due reviews first, then unseen questions; if that is not enough, practise
-// the weakest cards ahead of schedule so a lesson is never empty.
-export function buildLesson(questions, cards, today, size = LESSON_SIZE) {
-  const picked = [...dueQuestions(questions, cards, today), ...newQuestions(questions, cards)];
-  if (picked.length < size) {
-    const ahead = questions
-      .filter((q) => cards[q.id] && cards[q.id].due > today)
-      .sort((a, b) => cards[a.id].box - cards[b.id].box || byDueDate(cards)(a, b));
-    picked.push(...ahead);
-  }
-  return picked.slice(0, size);
+// Questions already answered at least once, lowest box first. Unseen ones stay out: they belong
+// to the path, where the study cards come before them.
+export function weakestQuestions(questions, cards) {
+  return questions
+    .filter((q) => cards[q.id])
+    .sort((a, b) => cards[a.id].box - cards[b.id].box || byDueDate(cards)(a, b));
 }
 
 export function masteredCount(questions, cards) {
