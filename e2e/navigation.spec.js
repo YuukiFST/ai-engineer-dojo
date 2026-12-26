@@ -18,12 +18,12 @@ test('reloading keeps the open screen', async ({ page }) => {
 
   await page.goto('/#/estudar/rag/3');
   await page.reload();
-  await expect(page.getByText('3/5')).toBeVisible();
+  await expect(page.getByText(/^3\/\d+$/)).toBeVisible();
 });
 
 test('back returns to the screen that opened the guide, at the same scroll position', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Revisar' }).click();
+  await page.getByRole('button', { name: 'Revisar', exact: true }).click();
   const row = page.getByRole('button', { name: /Evals/ });
   await row.scrollIntoViewIfNeeded();
   const scrolled = await page.evaluate(() => window.scrollY);
