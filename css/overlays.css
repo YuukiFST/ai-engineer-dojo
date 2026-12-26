@@ -1,0 +1,43 @@
+/* What opens over a screen: the status line and the dialogs. */
+/* ---------- Toast: one short status above the bottom bar ---------- */
+.toast-region {
+  --column-center: 50%;
+  position: fixed; z-index: 20; left: var(--column-center); translate: -50% 0;
+  bottom: calc(88px + env(safe-area-inset-bottom)); width: max-content; max-width: min(420px, calc(100vw - 32px));
+}
+.toast {
+  padding: 12px var(--inset);
+  border-radius: var(--radius-md); background: var(--surface-raised); font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--border-strong), 0 12px 32px rgb(0 0 0 / 50%);
+  animation: toast-in 160ms var(--ease-out);
+}
+@media (min-width: 900px) {
+  .toast-region { bottom: 32px; }
+  /* Centered on the content column, between the side rail and the day panel. */
+  body:has(.shell) .toast-region { --column-center: calc(50% + 120px); }
+}
+@media (min-width: 1200px) { body:has(.shell) .toast-region { --column-center: calc(50% - 50px); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Dialogs ---------- */
+html:has(dialog[open]) { overflow: hidden; }
+/* Enter from below, leave by fading; the backdrop follows. leaveThenRemove() waits for the exit. */
+dialog { opacity: 0; transition: opacity 140ms ease-out, translate 240ms var(--ease-out), display 140ms allow-discrete, overlay 140ms allow-discrete; }
+dialog[open] { opacity: 1; }
+dialog::backdrop { background: rgb(1 4 9 / 70%); opacity: 0; transition: opacity 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete; }
+dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog[open] { opacity: 0; translate: 0 24px; }
+  dialog[open]::backdrop { opacity: 0; }
+}
+
+/* ---------- Confirm dialog ---------- */
+.confirm-dialog {
+  width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: var(--radius-lg);
+  background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--border), 0 24px 48px rgb(0 0 0 / 50%);
+}
+.confirm-dialog form { display: grid; gap: 12px; padding: 24px var(--inset) var(--inset); }
+.confirm-dialog h2 { font-size: 20px; }
+.confirm-dialog .button-row { margin-top: 8px; }
+.confirm-dialog [data-extra] { width: 100%; }
+@media (max-width: 480px) { .confirm-dialog .button-row { flex-direction: column-reverse; } }

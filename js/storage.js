@@ -62,7 +62,7 @@ export function parseProgress(json) {
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new Error(`o arquivo não é um JSON de progresso. ${NEXT_STEP}`);
+    throw new Error(`o arquivo não é um backup deste app. ${NEXT_STEP}`);
   }
   if (!isObject(raw) || raw.version !== 1 || !isObject(raw.cards) || !isObject(raw.stats)) {
     throw new Error(`o arquivo não tem o formato de progresso deste app. ${NEXT_STEP}`);
@@ -90,6 +90,9 @@ export function loadProgress(storage) {
     return { progress: defaultProgress(), recovered: true };
   }
 }
+
+export const hasProgress = ({ stats, lessons, cards, study }) =>
+  stats.xp > 0 || [lessons, cards, study].some((saved) => Object.keys(saved).length > 0);
 
 // Returns false when the browser refuses the write (storage full or blocked), so the caller can
 // tell the user; the session goes on in memory.

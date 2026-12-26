@@ -6,14 +6,18 @@ export function escapeHtml(text) {
     .replaceAll('"', '&quot;');
 }
 
+// [[term]] or [[term|shown words]]: a glossary term the reader can tap. A span, because a <button>
+// is laid out as a block and lets the punctuation after it fall alone on the next line.
+const TERM = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 const CODE_SPAN = /`([^`]+)`/g;
 
 // Code spans leave the text before bold and italic run, so an asterisk inside code stays an
 // asterisk and bold text can still contain code. \u0000 cannot appear in the question bank.
-function renderInline(text) {
+export function renderInline(text) {
   const spans = [];
   return escapeHtml(text)
     .replace(CODE_SPAN, (_, code) => `\u0000${spans.push(code) - 1}\u0000`)
+    .replace(TERM, (_, term, shown) => `<span class="term" role="button" tabindex="0" data-term="${term.toLowerCase()}">${shown ?? term}</span>`)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${spans[index]}</code>`);

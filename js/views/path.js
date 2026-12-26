@@ -8,6 +8,11 @@ const PATH_OFFSETS = [0, 52, 78, 52, 0, -52, -78, -52];
 const NODE_ICON = { done: ICONS.check, current: ICONS.star, locked: ICONS.lock };
 const NODE_LABEL = { done: 'concluída', current: 'disponível', locked: 'bloqueada' };
 
+// The free side of the snake holds the text: left of nodes that lean right, right of the others.
+function nodeText(title, detail, offset) {
+  return `<span class="node-text ${offset > 0 ? 'on-left' : 'on-right'}" aria-hidden="true"><b>${escapeHtml(title)}</b>${detail}</span>`;
+}
+
 function lessonNode(lesson, state, position, isNext) {
   const offset = PATH_OFFSETS[position % PATH_OFFSETS.length];
   const bubble = isNext ? '<span class="start-bubble">Começar</span>' : '';
@@ -15,19 +20,21 @@ function lessonNode(lesson, state, position, isNext) {
     <li class="node-slot ${isNext ? 'has-bubble' : ''}" style="--offset:${offset}px">
       ${bubble}
       <button class="node ${state} ${isNext ? 'next' : ''}" data-action="${state === 'locked' ? 'explain-lock' : 'start-lesson'}" data-lesson="${lesson.id}"
-        aria-label="Lição ${lesson.index + 1}, ${NODE_LABEL[state]}">${NODE_ICON[state]}</button>
+        aria-label="Lição ${lesson.index + 1}, ${NODE_LABEL[state]}: ${escapeHtml(lesson.title)}">${NODE_ICON[state]}</button>
+      ${nodeText(`Lição ${lesson.index + 1}`, escapeHtml(lesson.title), offset)}
     </li>`;
 }
 
 // The study node opens the unit; it carries the start bubble while the unit
 // is untouched, so a newcomer reads before answering.
 function studyNode(unit, studied, isNext) {
-  const bubble = isNext ? '<span class="start-bubble">Estudar</span>' : '';
+  const bubble = isNext ? '<span class="start-bubble">Começar</span>' : '';
   return `
     <li class="node-slot ${isNext ? 'has-bubble' : ''}" style="--offset:0px">
       ${bubble}
       <button class="node study-node ${studied ? 'studied' : ''} ${isNext ? 'next' : ''}" data-action="open-study" data-topic="${unit.topic.id}"
         aria-label="Estudar ${escapeHtml(unit.topic.title)}${studied ? ', concluído' : ''}">${ICONS.book}</button>
+      ${nodeText('Estudar', `${unit.topic.study.length} explicações com figuras`, 0)}
     </li>`;
 }
 
@@ -55,5 +62,5 @@ function unitSection(unit, unitNumber, completedLessons, nextId, progress) {
 }
 
 export function pathView({ units, progress, nextId }) {
-  return units.map((unit, i) => unitSection(unit, i + 1, progress.lessons, nextId, progress)).join('');
+  return `<h1 class="sr-only">Trilha</h1>${units.map((unit, i) => unitSection(unit, i + 1, progress.lessons, nextId, progress)).join('')}`;
 }

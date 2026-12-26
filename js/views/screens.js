@@ -1,10 +1,13 @@
+import { termLabel } from '../glossary.js';
+import { linkTerms } from '../term-links.js';
 import { escapeHtml, renderRichText } from '../rich-text.js';
 import { currentStreak, masteredCount } from '../srs.js';
-import { DAILY_GOAL_OPTIONS } from '../storage.js';
+import { DAILY_GOAL_OPTIONS, hasProgress } from '../storage.js';
 import { formatNumber, ICONS, progressBar } from './ui.js';
 
 // A perfect lesson (4 questions, all good, plus the bonus) earns about this much.
 const XP_PER_LESSON = 45;
+const SEARCH_STATUS = '<p class="library-status" role="status"></p><button class="btn btn-secondary library-clear" data-action="clear-search" hidden>Limpar busca</button>';
 const BACK_LABELS = { path: 'Trilha', review: 'Revisar' };
 
 function formatDuration(ms) {
@@ -29,13 +32,17 @@ export function finishView({ summary, progress, today }) {
     </div>`;
 }
 
-export function failView() {
+// topicId: the unit of the failed lesson; a review mixes units and has none.
+export function failView({ topicId = null } = {}) {
+  const advice = topicId ? 'Reveja as explicações da unidade e tente de novo.' : 'Respire e tente de novo.';
+  const reread = topicId ? `<button class="btn btn-secondary" data-action="open-study" data-topic="${topicId}">Rever as explicações</button>` : '';
   return `
     <div class="result">
       <img class="result-mascot sad" src="icons/mascot.webp" alt="" width="200" height="200">
       <h1>Acabaram as vidas</h1>
-      <p class="muted">Leia o guia da unidade e tente de novo. Suas respostas já estão salvas para revisão.</p>
+      <p class="muted">${advice} Suas respostas já estão salvas para revisão.</p>
       <button class="btn btn-primary" data-action="retry-lesson">Tentar de novo</button>
+      ${reread}
       <button class="btn btn-ghost" data-action="go-path">Voltar para a trilha</button>
     </div>`;
 }
@@ -62,15 +69,30 @@ export function reviewView({ dueCount, seenCount, units, progress }) {
       <button class="row" data-action="open-library" data-topic="${unit.topic.id}" data-from="review" style="--accent:${unit.accent}">
         <span class="row-icon" aria-hidden="true">${unit.topic.icon}</span>
         <span class="row-text"><b>${escapeHtml(unit.topic.title)}</b><span>${masteredCount(unit.topic.questions, progress.cards)}/${unit.topic.questions.length} dominadas</span></span>
-        <span class="row-chevron" aria-hidden="true">›</span>
+        <span class="row-chevron" aria-hidden="true">${ICONS.forward}</span>
       </button>`)
     .join('');
   return `
     <section class="card hero-card">${reviewCard(dueCount, seenCount)}</section>
+    <button class="row" data-action="nav" data-screen="glossary" style="--accent:var(--primary)">
+      <span class="row-icon icon-book" aria-hidden="true">${ICONS.book}</span>
+      <span class="row-text"><b>Glossário</b><span>Os termos da área em palavras simples</span></span>
+      <span class="row-chevron" aria-hidden="true">${ICONS.forward}</span>
+    </button>
     <section class="group">
-      <h2 class="section-title">Guias de resposta</h2>
+      <h2 class="section-title">Guias de respostas</h2>
       <div class="rows">${guides}</div>
     </section>`;
+}
+
+export function glossaryView({ entries }) {
+  const items = entries.map(([term, meaning]) => `<div class="glossary-item library-item" data-searchable><dt>${escapeHtml(termLabel(term))}</dt><dd>${escapeHtml(meaning)}</dd></div>`).join('');
+  return `
+    <button class="btn-back" data-action="nav" data-screen="review">${ICONS.back}Revisar</button>
+    <header class="page-head"><h1>Glossário</h1><p class="muted">Os termos da área em palavras simples. Nos estudos e nas perguntas, toque numa palavra sublinhada para ver a explicação.</p></header>
+    <input class="library-search" type="search" data-input="library-search" placeholder="Buscar em ${entries.length} termos…" aria-label="Buscar termos" enterkeyhint="search">
+    ${SEARCH_STATUS}
+    <dl class="glossary">${items}</dl>`;
 }
 
 export function libraryView({ unit, progress, from = 'path' }) {
@@ -78,23 +100,23 @@ export function libraryView({ unit, progress, from = 'path' }) {
     .map((question) => {
       const box = progress.cards[question.id]?.box ?? 0;
       const body = question.type === 'choice'
-        ? `<p><b>Resposta:</b> ${escapeHtml(question.options[question.correct])}</p>${renderRichText(question.explanation)}`
-        : renderRichText(question.answer);
+        ? `<p><b>Resposta:</b> ${escapeHtml(question.options[question.correct])}</p>${renderRichText(linkTerms(question.explanation))}`
+        : renderRichText(linkTerms(question.answer));
       return `
         <details class="panel library-item">
-          <summary><span class="level-tag"><span class="level level-${box}" aria-hidden="true"></span>Nível ${box}/5</span><span>${escapeHtml(question.prompt)}</span></summary>
+          <summary><span class="level-tag"><span class="level level-${box}" aria-hidden="true"></span>Nível ${box}/5</span><span data-searchable>${escapeHtml(question.prompt)}</span></summary>
           <div class="rich">${body}</div>
         </details>`;
     })
     .join('');
   return `
-    <button class="btn-back" data-action="nav" data-screen="${from}">‹ ${BACK_LABELS[from] ?? 'Trilha'}</button>
+    <button class="btn-back" data-action="nav" data-screen="${from}">${ICONS.back}${BACK_LABELS[from] ?? 'Trilha'}</button>
     <header class="unit-banner static" style="--accent:${unit.accent}">
       <div><p class="unit-kicker">Guia de respostas</p><h1>${escapeHtml(unit.topic.title)}</h1><p class="unit-desc">${escapeHtml(unit.topic.description)}</p></div>
-      <span class="unit-guide" aria-hidden="true">${ICONS.book}</span>
     </header>
     <input class="library-search" type="search" data-input="library-search" placeholder="Buscar nas ${unit.topic.questions.length} perguntas…" aria-label="Buscar perguntas do guia" enterkeyhint="search">
-    <div class="library">${items}<p class="library-empty" hidden></p></div>`;
+    ${SEARCH_STATUS}
+    <div class="library">${items}</div>`;
 }
 
 function lessonsHint(goal) {
@@ -143,7 +165,7 @@ export function profileView({ progress, totalQuestions, allQuestions }) {
       <h2 class="section-title">Apagar dados</h2>
       <div class="card danger-zone">
         <p class="muted">Remove XP, sequência e revisões deste aparelho.</p>
-        <button class="btn btn-danger-ghost" data-action="reset">Apagar tudo…</button>
+        <button class="btn btn-danger-ghost" data-action="reset" ${hasProgress(progress) ? '' : 'disabled'}>Apagar tudo…</button>
       </div>
     </section>`;
 }

@@ -1,13 +1,14 @@
 // Screens and URLs. Each history entry stores the chain of hashes above it (`stack`), so going
 // "up" pops back to an existing entry instead of piling up duplicates: on a phone the back
 // gesture always leaves the app after the path, never after a tour of old lessons.
-const LEVEL = { path: 0, review: 1, profile: 1, library: 2, study: 2, lesson: 2 };
+const LEVEL = { path: 0, review: 1, profile: 1, library: 2, glossary: 2, study: 2, lesson: 2 };
 const HOME = '#/';
 
 export function hashFor(screen) {
   switch (screen.name) {
     case 'review': return '#/revisar';
     case 'profile': return '#/perfil';
+    case 'glossary': return '#/glossario';
     case 'library': return `#/guia/${screen.topicId}`;
     case 'study': return `#/estudar/${screen.topicId}/${screen.cardIndex + 1}`;
     case 'lesson': return screen.lessonId ? `#/licao/${screen.lessonId}` : '#/revisar/treino';
@@ -21,6 +22,7 @@ export function screenFor(hash, units) {
   const [name, id, card] = hash.replace(/^#\/?/, '').split('/');
   const unit = units.find((candidate) => candidate.topic.id === id);
   if (name === 'revisar') return { name: 'review' };
+  if (name === 'glossario') return { name: 'glossary' };
   if (name === 'perfil') return { name: 'profile' };
   if (name === 'guia' && unit) return { name: 'library', topicId: id, from: 'path' };
   if (name === 'estudar' && unit) {

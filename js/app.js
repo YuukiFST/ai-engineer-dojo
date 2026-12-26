@@ -1,7 +1,8 @@
 import { ALL_QUESTIONS, TOPICS } from './questions/index.js';
-import { downloadProgress, progressSummary } from './backup.js';
+import { downloadProgress } from './backup.js';
 import { buildUnits, findLesson, lessonStates, nextLessonId } from './lessons.js';
 import { registerOffline } from './offline.js';
+import { glossaryEntries } from './glossary.js';
 import { createRouter, hashFor } from './router.js';
 import { playCue } from './sound.js';
 import {
@@ -16,16 +17,18 @@ import {
   weakestQuestions,
   XP_BY_OUTCOME,
 } from './srs.js';
-import { CORRUPT_KEY, defaultProgress, loadProgress, openStorage, parseProgress, saveProgress, STORAGE_KEY } from './storage.js';
-import { fitDiagramText } from './views/diagram.js';
+import { defaultProgress, loadProgress, openStorage, parseProgress, saveProgress, STORAGE_KEY } from './storage.js';
+import { eraseDialog, importErrorDialog, quitLessonDialog, replaceDialog, SAVE_FAILED, unreadableDialog } from './views/confirmations.js';
 import { confirmDialog } from './views/dialog.js';
+import { animateProgressBar, focusSelector, shake } from './views/keep-state.js';
 import { lessonView } from './views/lesson.js';
-import { filterLibrary } from './views/library-filter.js';
+import { clearSearch, filterLibrary } from './views/library-filter.js';
 import { pathView } from './views/path.js';
-import { studyView } from './views/study.js';
-import { dismissScreenToast, showToast } from './views/toast.js';
-import { failView, finishView, libraryView, profileView, reviewView } from './views/screens.js';
-import { appShell, formatNumber } from './views/ui.js';
+import { mountStudyCard, openExplanation, studyView } from './views/study.js';
+import { hideTerm, listenForTerms } from './views/term.js';
+import { dismissScreenToast, mountToast, showToast } from './views/toast.js';
+import { failView, finishView, glossaryView, libraryView, profileView, reviewView } from './views/screens.js';
+import { appShell } from './views/ui.js';
 
 const HEARTS_PER_LESSON = 5;
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
@@ -44,7 +47,7 @@ let shownHash = null;
 
 function persist() {
   const saved = saveProgress(storage, progress);
-  if (!saved && !saveFailed) showToast('O navegador não deixou salvar o progresso. Exporte em Perfil antes de fechar.', { warning: true });
+  if (!saved && !saveFailed) showToast(SAVE_FAILED, { warning: true });
   saveFailed = !saved;
 }
 
@@ -55,62 +58,37 @@ function cue(name) {
 const unitById = (topicId) => units.find((unit) => unit.topic.id === topicId);
 
 const SHELL_SCREENS = {
-  path: () => pathView({ units, progress, nextId: nextLessonId(units, progress.lessons) }),
+  path: () => pathView({ units, progress, nextId: nextLessonId(units, progress) }),
   review: () => reviewView({ dueCount: dueQuestions(ALL_QUESTIONS, progress.cards, today()).length, seenCount: weakestQuestions(ALL_QUESTIONS, progress.cards).length, units, progress }),
   library: () => libraryView({ unit: unitById(screen.topicId), progress, from: screen.from }),
+  glossary: () => glossaryView({ entries: glossaryEntries() }),
   profile: () => profileView({ progress, today: today(), totalQuestions: ALL_QUESTIONS.length, allQuestions: ALL_QUESTIONS }),
 };
 
 const FULL_SCREENS = {
   lesson: () => lessonView({ session, topicsById }),
   finish: () => finishView({ summary: screen.summary, progress, today: today() }),
-  fail: () => failView(),
+  fail: () => failView({ topicId: findLesson(units, session.source.lessonId)?.unit.topic.id }),
   study: () => studyView({ unit: unitById(screen.topicId), cardIndex: screen.cardIndex }),
 };
 
-const SCREEN_TITLES = { path: 'Trilha', review: 'Revisar', library: 'Guia', profile: 'Perfil', lesson: 'Lição', finish: 'Lição concluída', fail: 'Sem vidas', study: 'Aprender' };
-const FOCUS_KEYS = ['action', 'index', 'screen', 'topic', 'lesson', 'input'];
-let lastBarWidth = null;
-
-// innerHTML replaces the lesson/study progress bar, so its width transition would never run.
-// Start the new bar at the old width and let it fill to the new one on the next frame.
-function animateProgressBar() {
-  const fill = root.querySelector('.lesson-bar span');
-  if (!fill) {
-    lastBarWidth = null;
-    return;
-  }
-  const target = fill.style.width;
-  if (lastBarWidth !== null && lastBarWidth !== target) {
-    fill.style.width = lastBarWidth;
-    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = target; }));
-  }
-  lastBarWidth = target;
-}
-
-// Identifies the focused control by its data attributes, so the same control can take focus
-// again after innerHTML replaces it.
-function focusSelector() {
-  const el = document.activeElement;
-  if (!el || el === document.body || !root.contains(el)) return null;
-  const parts = FOCUS_KEYS.filter((key) => el.dataset[key] !== undefined).map((key) => `[data-${key}="${el.dataset[key]}"]`);
-  return parts.length ? parts.join('') : null;
-}
+const SCREEN_TITLES = { path: 'Trilha', review: 'Revisar', library: 'Guia', glossary: 'Glossário', profile: 'Perfil', lesson: 'Lição', finish: 'Lição concluída', fail: 'Sem vidas', study: 'Aprender' };
 
 // keepScroll: an update inside the same view; focus returns to the control that had it.
 // Otherwise a new view: scroll to top and move focus to its heading, for keyboard and screen readers.
 function render({ keepScroll = false } = {}) {
-  const selector = keepScroll ? focusSelector() : null;
+  hideTerm();
+  const selector = keepScroll ? focusSelector(root) : null;
   if (FULL_SCREENS[screen.name]) {
     root.innerHTML = FULL_SCREENS[screen.name]();
   } else {
     const dueCount = dueQuestions(ALL_QUESTIONS, progress.cards, today()).length;
-    const activeScreen = screen.name === 'library' ? (screen.from ?? 'path') : screen.name;
+    const activeScreen = { library: screen.from ?? 'path', glossary: 'review' }[screen.name] ?? screen.name;
     root.innerHTML = appShell({ progress, today: today(), activeScreen, dueCount, content: SHELL_SCREENS[screen.name]() });
   }
   document.title = `${SCREEN_TITLES[screen.name]} · AI Engineer Dojo`;
-  animateProgressBar();
-  if (screen.name === 'study') fitDiagramText(root);
+  animateProgressBar(root);
+  if (screen.name === 'study') mountStudyCard(root);
   if (keepScroll) {
     if (selector) root.querySelector(selector)?.focus({ preventScroll: true });
     return;
@@ -150,10 +128,14 @@ const inLesson = () => screen.name === 'lesson';
 const router = createRouter({
   units,
   show: showScreen,
-  // The browser's back button inside a lesson asks first, like the close button and Esc.
+  // The browser's back button inside a lesson closes what is open over it, or asks before leaving.
   interceptBack: () => {
-    if (inLesson() && !document.querySelector('dialog[open]')) quitLesson();
-    return inLesson();
+    if (!inLesson()) return false;
+    const dialog = document.querySelector('dialog[open]');
+    if (document.querySelector('.term-card')) hideTerm();
+    else if (dialog) dialog.close();
+    else quitLesson();
+    return true;
   },
 });
 
@@ -277,31 +259,20 @@ async function importProgress(file) {
   try {
     imported = parseProgress(await file.text());
   } catch (error) {
-    await confirmDialog({ title: 'Não foi possível importar', body: `"${file.name}": ${error.message}`, confirmLabel: 'Entendi' });
+    await confirmDialog(importErrorDialog(file.name, error.message));
     return;
   }
-  const replace = await confirmDialog({
-    title: 'Substituir o progresso deste aparelho?',
-    body: `Agora: ${progressSummary(progress)}. No arquivo: ${progressSummary(imported)}. O progresso atual é trocado pelo do arquivo.`,
-    confirmLabel: 'Substituir progresso',
-    cancelLabel: 'Cancelar importação',
-    danger: true,
-  });
+  const replace = await confirmDialog(replaceDialog(progress, imported));
   if (!replace) return;
   progress = imported;
   persist();
   router.open({ name: 'path' });
 }
 
+const exportProgress = () => downloadProgress(progress, today());
+
 async function resetProgress() {
-  const streak = progress.stats.streak.count ?? 0;
-  const erase = await confirmDialog({
-    title: 'Apagar todo o progresso?',
-    body: `${progressSummary(progress)} e a sequência de ${formatNumber(streak)} ${streak === 1 ? 'dia' : 'dias'} deste aparelho somem. Não dá para desfazer: exporte antes se quiser guardar.`,
-    confirmLabel: 'Apagar tudo',
-    cancelLabel: 'Manter progresso',
-    danger: true,
-  });
+  const erase = await confirmDialog(eraseDialog(progress, exportProgress));
   if (!erase) return;
   progress = defaultProgress();
   persist();
@@ -320,19 +291,15 @@ function finishStudy() {
 }
 
 async function quitLesson() {
-  const leave = await confirmDialog({
-    title: 'Sair da lição?',
-    body: 'Suas respostas já ficam salvas para revisão. O XP desta lição só conta se você terminar.',
-    confirmLabel: 'Sair',
-    cancelLabel: 'Continuar lição',
-  });
+  const leave = await confirmDialog(quitLessonDialog());
   if (leave) router.close();
 }
 
-function explainLock({ dataset }) {
-  const { unit } = findLesson(units, dataset.lesson);
+function explainLock(node) {
+  const { unit } = findLesson(units, node.dataset.lesson);
   const current = lessonStates(unit, progress.lessons).indexOf('current') + 1;
   showToast(`Conclua a lição ${current} de ${unit.topic.title} para liberar esta.`);
+  shake(node);
 }
 
 const actions = {
@@ -376,8 +343,14 @@ const actions = {
     recordOutcome('bad');
   },
   check: checkAnswer,
+  explain: () => {
+    const { id, topicId } = session.queue[session.index];
+    const unit = unitById(topicId);
+    openExplanation(unit.topic.study.find((card) => card.teaches.includes(id)), unit.accent);
+  },
   next: nextQuestion,
-  export: () => downloadProgress(progress, today()),
+  export: exportProgress,
+  'clear-search': () => clearSearch(root),
   reset: resetProgress,
 };
 
@@ -424,7 +397,13 @@ root.addEventListener('change', (event) => {
 window.addEventListener('storage', (event) => {
   if (event.key !== STORAGE_KEY && event.key !== null) return;
   progress = loadProgress(storage).progress;
-  if (SHELL_SCREENS[screen.name]) render({ keepScroll: true });
+  if (!SHELL_SCREENS[screen.name]) return;
+  const query = root.querySelector('.library-search')?.value;
+  render({ keepScroll: true });
+  if (query) {
+    root.querySelector('.library-search').value = query;
+    filterLibrary(root, query);
+  }
 });
 
 const OPTION_STEP = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
@@ -447,9 +426,15 @@ document.addEventListener('keydown', (event) => {
   }
   // Enter on the option already chosen checks the answer; on any other control it keeps its meaning.
   const onChosenOption = event.target.closest('.option[aria-checked="true"]');
-  if (event.key === 'Enter' && !onChosenOption && event.target.closest('button, summary, a, select, input')) return;
+  if (event.key === 'Enter' && !onChosenOption && event.target.closest('button, summary, a, select, input, .term')) return;
+  // With a term card open, Esc belongs to the card.
+  if (document.querySelector('.term-card')) return;
+  const modified = event.ctrlKey || event.metaKey || event.altKey;
   if (screen.name === 'study') {
+    if (modified) return;
     if (event.key === 'Escape') router.close();
+    // Arrows inside a figure move its slider or options, not the page.
+    if (event.target.closest('.visual, .quick-check')) return;
     if (event.key === 'Enter' || event.key === 'ArrowRight') root.querySelector('.study-footer .btn-primary')?.click();
     if (event.key === 'ArrowLeft') root.querySelector('[data-action="study-prev"]')?.click();
     return;
@@ -464,7 +449,6 @@ document.addEventListener('keydown', (event) => {
   }
   const question = session.queue[session.index];
   const optionIndex = Number(event.key) - 1;
-  const modified = event.ctrlKey || event.metaKey || event.altKey;
   if (!modified && OPTION_STEP[event.key] && event.target.closest('.option')) {
     event.preventDefault();
     stepOption(event.target.closest('.option'), OPTION_STEP[event.key]);
@@ -483,15 +467,10 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+mountToast();
+listenForTerms();
 router.start();
-window.matchMedia('(max-width: 520px)').addEventListener('change', () => fitDiagramText(root));
-if (loaded.recovered) {
-  confirmDialog({
-    title: 'Não deu para ler o progresso salvo',
-    body: `O app começou do zero neste aparelho. Os dados antigos foram guardados no navegador com a chave "${CORRUPT_KEY}"; se tiver um backup, importe-o em Perfil.`,
-    confirmLabel: 'Entendi',
-  });
-}
+if (loaded.recovered) confirmDialog(unreadableDialog());
 
 // iOS Safari only applies :active (the pressed look) when the page has a touch listener.
 document.addEventListener('touchstart', () => {}, { passive: true });

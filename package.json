@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node scripts/validate-questions.mjs && node scripts/offline-files.mjs",
+    "check": "node scripts/validate-questions.mjs && node scripts/validate-study.mjs && node scripts/offline-files.mjs",
     "offline": "node scripts/offline-files.mjs --write",
     "test": "playwright test",
     "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-icons.ps1",

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = new URL('../', import.meta.url);
 const SW = new URL('sw.js', ROOT);
-const APP_DIRS = ['css', 'fonts', 'js', 'js/questions', 'js/views'];
+const APP_DIRS = ['css', 'fonts', 'js', 'js/questions', 'js/study', 'js/views', 'js/views/labs'];
 const SINGLE_FILES = ['manifest.webmanifest', 'icons/favicon-48.png', 'icons/icon-192.png', 'icons/mascot.webp'];
 // The state catalog is a development page; the license is not loaded.
 const NOT_LOADED = new Set(['css/catalog.css', 'fonts/OFL.txt', 'js/catalog.js']);

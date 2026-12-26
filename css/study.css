@@ -1,19 +1,22 @@
 /* ---------- Study ---------- */
 .node.study-node { --node-bg: var(--surface-raised); --node-shade: var(--border); color: var(--accent); }
-.node.study-node.next { --node-bg: var(--accent); --node-shade: color-mix(in oklab, var(--accent) 60%, black); color: #0d1117; }
+.node.study-node.next { --node-bg: var(--accent); --node-shade: color-mix(in oklab, var(--accent) 60%, black); color: var(--on-accent); }
 .node.study-node svg { width: 32px; height: 32px; }
 .node.study-node.studied { --node-bg: color-mix(in oklab, var(--accent) 22%, var(--surface)); --node-shade: color-mix(in oklab, var(--accent) 40%, black); }
 .study-count { color: var(--text-muted); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; }
 .study-bar span { background: var(--accent); }
-.study-title { margin: 0; font-size: 26px; line-height: 1.2; font-weight: 900; text-wrap: balance; }
-.study-text { font-size: 16px; color: var(--text); }
-.study-text code, .takeaway code { font-size: 0.9em; }
-.diagram-frame { margin: 0; }
-.diagram { display: block; width: 100%; height: auto; font-family: var(--font); }
+.study-title { margin: 0; font-size: 26px; line-height: 32px; font-weight: 900; text-wrap: balance; }
+.study :is(.study-intro, .study-text, .takeaway, .deeper .rich, figcaption) :is(p, li), .study figcaption, .explanation-body :is(p, li), .glossary dd { max-width: 34em; text-wrap: pretty; }
+.study-intro { font-size: 18px; line-height: 28px; }
+.study-intro p + p { margin-top: 8px; }
+.study-intro strong { font-weight: 800; }
+.study-text { font-size: 16px; padding-bottom: 0; }
+.study-text > :first-child { margin-top: 0; }
+.diagram { display: block; width: 100%; max-width: 440px; height: auto; margin-inline: auto; font-family: var(--font); }
 .d-group rect { fill: color-mix(in oklab, var(--accent) 6%, transparent); stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 6 5; }
-.d-group-label { fill: var(--text-muted); font-size: 12px; font-weight: 800; }
+.d-group-label { fill: var(--text-muted); font-size: 13px; font-weight: 800; }
 .d-box rect { stroke-width: 2; }
-.d-label { font-size: 13px; font-weight: 800; fill: var(--text); }
+.d-label { font-size: 14px; font-weight: 800; fill: var(--text); }
 .d-box.tone-neutral rect { fill: var(--surface-raised); stroke: var(--border-strong); }
 .d-box.tone-accent rect { fill: color-mix(in oklab, var(--accent) 22%, var(--surface)); stroke: var(--accent); }
 .d-box.tone-primary rect { fill: color-mix(in oklab, var(--primary) 22%, var(--surface)); stroke: var(--primary); }
@@ -22,32 +25,45 @@
 .d-box.tone-warn rect { fill: color-mix(in oklab, var(--warning) 16%, var(--surface)); stroke: var(--warning); }
 .d-arrow { stroke: var(--text-muted); stroke-width: 2; }
 .d-arrowhead { fill: var(--text-muted); }
-.d-arrow-label { fill: var(--text-muted); font-size: 11px; font-weight: 800; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-.d-note { font-size: 12px; font-weight: 700; fill: var(--text-muted); }
+.d-arrow-label { fill: var(--text-muted); font-size: 13px; font-weight: 800; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+.d-note { font-size: 13px; font-weight: 700; fill: var(--text-muted); }
 .d-note.tone-accent { fill: var(--accent); }
 .d-note.tone-good { fill: var(--success); }
 .d-note.tone-bad { fill: var(--danger); }
 .d-note.tone-warn { fill: var(--warning); }
 .d-note.tone-primary { fill: var(--primary); }
-/* Narrow screens: the diagram runs nearly edge to edge and its type grows, so labels stay
-   readable at the smaller scale; fitDiagramText() in diagram.js shrinks any label that would overflow. */
-@media (max-width: 520px) {
-  .diagram-frame { margin-inline: -8px; }
-  .d-label { font-size: 19px; }
-  .d-arrow-label { font-size: 12.5px; }
-  .d-group-label { font-size: 15px; }
-  .d-note { font-size: 16px; }
+.takeaway { margin: 0; font-size: 17px; line-height: 26px; font-weight: 800; }
+.takeaway > b { display: block; color: var(--text-muted); font-size: 13px; line-height: 20px; }
+
+.quick-check { display: grid; gap: 10px; padding: var(--inset); border-radius: var(--radius-md); background: var(--surface); box-shadow: inset 0 0 0 2px var(--border); }
+.quick-check h2 { font-size: 16px; }
+.check-options { display: grid; gap: 8px; }
+.check-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 14px; border: 0; border-radius: var(--radius-sm); text-align: left; cursor: pointer;
+  background: var(--surface-raised); box-shadow: inset 0 0 0 2px var(--border); font-weight: 700;
+  transition: scale 120ms var(--ease-out), background-color 120ms;
 }
-.has-vertical .diagram:nth-of-type(2) { display: none; }
-@media (max-width: 520px) {
-  .has-vertical .diagram:first-of-type { display: none; }
-  /* Drawn 360 wide, so it shows near 1:1 on a phone and needs no enlarged type. */
-  .has-vertical .diagram:nth-of-type(2) { display: block; max-width: 420px; margin-inline: auto; }
-  .has-vertical .d-label { font-size: 14px; }
-  .has-vertical :is(.d-arrow-label, .d-note, .d-group-label) { font-size: 12.5px; }
+.check-option:active { scale: 0.98; }
+.check-option.right { background: var(--success-soft); box-shadow: inset 0 0 0 2px var(--success); }
+.check-option.wrong { background: var(--danger-soft); box-shadow: inset 0 0 0 2px var(--danger); }
+.check-option svg { flex-shrink: 0; width: 22px; height: 22px; }
+.check-option.right svg { color: var(--success); }
+.check-option.wrong svg { color: var(--danger); }
+.check-result:empty { display: none; }
+
+.explanation-dialog {
+  width: min(720px, 100vw); max-width: 100vw; height: 92dvh; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--bg); color: var(--text);
+  box-shadow: 0 0 0 2px var(--border); overflow: hidden;
 }
-.takeaway {
-  margin: 0; display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md);
-  background: color-mix(in oklab, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent);
-  font-weight: 800;
+.explanation-dialog[open] { display: grid; grid-template-rows: auto 1fr; }
+.explanation-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 4px 14px var(--inset); border-bottom: 2px solid var(--border); }
+.explanation-head h2 { font-size: 20px; }
+.explanation-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; padding: 16px var(--inset) calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+@media (min-width: 900px) { .explanation-dialog { height: fit-content; margin: auto; border-radius: var(--radius-lg); } }
+.btn-explain {
+  justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none;
+  color: var(--text); font-weight: 800; text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
 }
+.btn-explain svg { width: 20px; height: 20px; }
+.btn-explain:focus-visible { outline-offset: -3px; }
