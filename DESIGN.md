@@ -33,7 +33,7 @@ Não escreva cores soltas no CSS: use ou crie um token.
 
 ## Componentes
 
-- **Botões "pressionáveis":** borda inferior sólida de 4px (`box-shadow: 0 4px 0 <sombra>`); ao pressionar, descem 4px e a sombra some. Vale para botões, nós da trilha (8px), opções e cards clicáveis. Controles discretos (itens de navegação, botões de ícone, link de voltar, `summary`) respondem com `scale: 0.96` em 120ms.
+- **Botões "pressionáveis":** borda inferior sólida de 4px (`box-shadow: 0 4px 0 <sombra>`); ao pressionar, descem 4px e a sombra some. Vale para botões, nós da trilha (8px), opções e cards clicáveis. Controles discretos (itens de navegação, botões de ícone, link de voltar) respondem com `scale: 0.96` em 120ms. O `summary` de um painel ocupa a linha inteira, até a borda, e responde trocando o fundo.
 - **Hover** só sob `(hover: hover) and (pointer: fine)`: clareia levemente a superfície.
 - **Contornos com `inset box-shadow`,** não `border`, para que itens contornados e preenchidos tenham o mesmo tamanho.
 - **Ícones de status** (sequência, XP, meta, recorde, lições, dominadas) são SVG de `ICONS` em `js/views/ui.js`, não emoji. Emoji ficam só como ícone de unidade. Cada emoji de unidade é único.

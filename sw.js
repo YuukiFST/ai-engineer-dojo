@@ -2,7 +2,7 @@
 // network can never mix files of two versions. A new version installs in the background and
 // takes over once the open page has finished loading (see js/offline.js); the next launch shows it.
 // `npm run offline` rewrites the two constants below; `npm run check` fails when they are stale.
-const VERSION = '3077b25864cd';
+const VERSION = '6c29b1accdeb';
 const APP_FILES = [
   './',
   'css/overlays.css',
