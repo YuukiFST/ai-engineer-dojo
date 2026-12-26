@@ -13,7 +13,7 @@ Funciona no computador e no celular (instalável como app), offline, sem servido
 - **Vidas e combo:** 5 vidas por lição; cada erro custa uma, e a pergunta errada volta no fim da lição. Acertos seguidos formam combo.
 - **Perguntas abertas:** você escreve a resposta (opcional), vê os pontos que o entrevistador espera e marca os que cobriu. 75% ou mais é acerto; entre 40% e 75%, parcial.
 - **Múltipla escolha:** correção automática com explicação; as opções mudam de ordem a cada vez.
-- **Revisão espaçada:** cada acerto empurra a próxima revisão (1, 3, 7, 16 e 35 dias); um erro volta para o começo. As revisões do dia ficam na aba Revisar.
+- **Revisão espaçada:** cada acerto empurra a próxima revisão (1, 3, 7, 16 e 35 dias); um erro volta para o começo. Acertar de novo antes da data não adianta a revisão. As revisões do dia ficam na aba Revisar.
 - **Unidades:** 16 unidades, 256 perguntas e 80 cards de estudo: Fundamentos de LLM, Transformers por dentro, Prompt engineering, Custo/latência/cache, Inferência e serving, Tool calling, Harness e agentes, Agentes: padrões e frameworks, Engenharia de contexto, Memória e self-improvement, RAG, Evals, Classificadores no harness, Fine-tuning e alinhamento, System design com LLM e Produção/segurança.
 - **Progresso:** salvo no navegador. Para continuar em outro aparelho, exporte e importe o arquivo na aba Perfil.
 
@@ -29,6 +29,7 @@ python -m http.server 8080
 ## Publicação
 
 O site é servido pelo GitHub Pages direto da branch `main` (pasta raiz), sem build: cada push em `main` atualiza https://yuukifst.github.io/ai-engineer-dojo/.
+Quem já abriu o app baixa a versão nova em segundo plano e a vê na abertura seguinte.
 
 Para instalar no celular, abra o link e use "Adicionar à tela inicial" (Android: menu do Chrome → Instalar app; iPhone: Safari → Compartilhar → Adicionar à Tela de Início).
 
@@ -72,6 +73,23 @@ Os cards de estudo ficam no array `study` do mesmo arquivo. O diagrama é uma es
 ```
 
 Tons: `accent` (cor da unidade), `primary`, `good`, `bad`, `warn`, `neutral`.
-Depois de editar, rode `npm run check` (ou `node scripts/validate-questions.mjs`) para validar perguntas, cards e diagramas (ids, campos obrigatórios, setas que apontam para boxes existentes e coordenadas dentro do canvas).
+Depois de editar, rode `npm run offline`, que atualiza a lista e a versão dos arquivos offline em `sw.js`, e `npm run check`, que valida:
+
+- perguntas, cards e diagramas: ids, campos obrigatórios, setas que apontam para boxes existentes e coordenadas dentro do canvas;
+- múltipla escolha: a opção certa não pode se entregar pelo tamanho (até 1,25x a média das opções, e a mais longa em no máximo 35% das perguntas);
+- `sw.js` em dia com os arquivos.
+
+## Testes
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Rodam no Chromium: navegação, uso offline, checagens de interface em todos os estados do catálogo e o encaixe dos textos de cada diagrama.
+A CI roda `npm run check` e `npm test` em cada pull request e em cada push na `main`.
+
+O catálogo de estados mostra todas as telas lado a lado: com o servidor local no ar, abra `http://localhost:8080/catalogo.html`.
 
 Detalhes de arquitetura: [docs/arquitetura.md](docs/arquitetura.md). Decisões visuais: [DESIGN.md](DESIGN.md). Fontes de conteúdo e licenças: [docs/referencias.md](docs/referencias.md).
