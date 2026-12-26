@@ -8,13 +8,15 @@ Funciona no computador e no celular (instalável como app), offline, sem servido
 
 ## Como funciona
 
-- **Aprender antes de responder:** cada unidade abre com um nó "Estudar": 5 cards curtos com diagramas que ensinam o que as lições vão cobrar. Ao terminar os cards, a primeira lição da unidade começa.
+- **Aprender antes de responder:** cada unidade abre com um nó "Estudar": cards curtos, escritos para quem nunca viu o assunto, que ensinam o que as lições vão cobrar. Cada card traz uma ideia, uma figura (conversa, comparação, diagrama passo a passo ou simulador que você mexe) e, à parte, o que uma entrevista cobra a mais. Ao terminar os cards, a primeira lição da unidade começa.
+- **Do zero:** a unidade "Primeiros passos" explica o que é um LLM e como ele vira produto. Palavras técnicas dos cards são tocáveis e abrem a explicação; todas ficam no glossário, na aba Revisar.
+- **Errou, viu a figura:** depois de cada resposta, "Ver explicação com figura" abre o card que ensina aquela pergunta.
 - **Trilha:** cada assunto é uma unidade com lições de 4 perguntas, liberadas em sequência. Cada unidade tem um guia com todas as respostas modelo.
 - **Vidas e combo:** 5 vidas por lição; cada erro custa uma, e a pergunta errada volta no fim da lição. Acertos seguidos formam combo.
 - **Perguntas abertas:** você escreve a resposta (opcional), vê os pontos que o entrevistador espera e marca os que cobriu. 75% ou mais é acerto; entre 40% e 75%, parcial.
 - **Múltipla escolha:** correção automática com explicação; as opções mudam de ordem a cada vez.
 - **Revisão espaçada:** cada acerto empurra a próxima revisão (1, 3, 7, 16 e 35 dias); um erro volta para o começo. Acertar de novo antes da data não adianta a revisão. As revisões do dia ficam na aba Revisar.
-- **Unidades:** 16 unidades, 256 perguntas e 80 cards de estudo: Fundamentos de LLM, Transformers por dentro, Prompt engineering, Custo/latência/cache, Inferência e serving, Tool calling, Harness e agentes, Agentes: padrões e frameworks, Engenharia de contexto, Memória e self-improvement, RAG, Evals, Classificadores no harness, Fine-tuning e alinhamento, System design com LLM e Produção/segurança.
+- **Unidades:** 17 unidades, 264 perguntas e 151 cards de estudo: Primeiros passos, Fundamentos de LLM, Transformers por dentro, Prompt engineering, Custo/latência/cache, Inferência e serving, Tool calling, Harness e agentes, Agentes: padrões e frameworks, Engenharia de contexto, Memória e self-improvement, RAG, Evals, Classificadores no harness, Fine-tuning e alinhamento, System design com LLM e Produção/segurança.
 - **Progresso:** salvo no navegador. Para continuar em outro aparelho, exporte e importe o arquivo na aba Perfil.
 
 ## Rodar localmente
@@ -50,32 +52,11 @@ As perguntas ficam em `js/questions/<trilha>.js`. Copie uma existente:
 
 Múltipla escolha usa `options`, `correct` (índice da opção certa) e `explanation` no lugar de `keyPoints`/`answer`.
 
-Os cards de estudo ficam no array `study` do mesmo arquivo. O diagrama é uma especificação declarativa, desenhada em SVG com as cores do app:
-
-```js
-{
-  id: 'est-evals-tipos',               // único
-  title: 'Título curto',
-  body: ['Mesmo rich text das respostas'],
-  diagram: {                           // opcional
-    alt: 'Descrição para leitor de tela',
-    width: 560, height: 160,
-    boxes: [
-      { id: 'a', x: 10, y: 50, w: 120, h: 50, label: 'Entrada', tone: 'neutral' },
-      { id: 'b', x: 200, y: 50, w: 120, h: 50, label: 'Modelo
-(LLM)', tone: 'accent' },
-    ],
-    arrows: [{ from: 'a', to: 'b', label: 'prompt' }],
-    notes: [{ x: 280, y: 140, text: 'Nota opcional', tone: 'warn' }],
-  },
-  takeaway: 'A frase para levar da tela.', // opcional
-}
-```
-
-Tons: `accent` (cor da unidade), `primary`, `good`, `bad`, `warn`, `neutral`.
+Os cards de estudo ficam em `js/study/<trilha>.js`; campos, figuras, simuladores e limites de texto estão em [docs/estudos.md](docs/estudos.md).
 Depois de editar, rode `npm run offline`, que atualiza a lista e a versão dos arquivos offline em `sw.js`, e `npm run check`, que valida:
 
-- perguntas, cards e diagramas: ids, campos obrigatórios, setas que apontam para boxes existentes e coordenadas dentro do canvas;
+- perguntas: ids e campos obrigatórios;
+- estudos: campos, tamanho dos textos, figuras, simuladores, termos no glossário e cada pergunta ensinada por um card;
 - múltipla escolha: a opção certa não pode se entregar pelo tamanho (até 1,25x a média das opções, e a mais longa em no máximo 35% das perguntas);
 - `sw.js` em dia com os arquivos.
 
@@ -87,7 +68,7 @@ npx playwright install chromium
 npm test
 ```
 
-Rodam no Chromium: navegação, uso offline, checagens de interface em todos os estados do catálogo e o encaixe dos textos de cada diagrama.
+Rodam no Chromium: navegação, uso offline, checagens de interface em todos os estados do catálogo e o encaixe da figura de cada card em três larguras.
 A CI roda `npm run check` e `npm test` em cada pull request e em cada push na `main`.
 
 O catálogo de estados mostra todas as telas lado a lado: com o servidor local no ar, abra `http://localhost:8080/catalogo.html`.
