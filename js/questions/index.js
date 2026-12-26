@@ -1,3 +1,4 @@
+import { primeirosPassos } from './primeiros-passos.js';
 import { fundamentos } from './fundamentos.js';
 import { transformers } from './transformers.js';
 import { promptEngineering } from './prompt-engineering.js';
@@ -16,6 +17,7 @@ import { systemDesign } from './system-design.js';
 import { producao } from './producao.js';
 
 export const TOPICS = [
+  primeirosPassos,
   fundamentos,
   transformers,
   promptEngineering,

@@ -1,29 +1,35 @@
-import { escapeHtml, renderRichText } from '../rich-text.js';
+import { escapeHtml, renderInline, renderRichText } from '../rich-text.js';
+import { linkTerms } from '../term-links.js';
 import { ICONS, progressBar } from './ui.js';
 
 const FEEDBACK_TITLE = { good: 'Mandou bem!', partial: 'Quase lá!', bad: 'Não foi dessa vez' };
 const COMBO_MIN = 3;
 
 function promptHeader(question, topic, session) {
-  const kind = question.type === 'choice' ? 'Escolha a resposta certa' : 'Responda como numa entrevista';
   return `
-    <p class="lesson-kicker">${session.isRetry ? '<span class="retry-tag">Revisão de erro</span>' : ''}<span class="kicker-icon" aria-hidden="true">${topic.icon}</span>${escapeHtml(topic.title)} · ${kind}</p>
+    <p class="lesson-kicker">${session.isRetry ? '<span class="retry-tag">Revisão de erro</span>' : ''}<span class="kicker-icon" aria-hidden="true">${topic.icon}</span>${escapeHtml(topic.title)}</p>
     <div class="prompt-row">
       <img class="prompt-mascot" src="icons/mascot.webp" alt="" width="88" height="88">
-      <h1 class="prompt-bubble" data-testid="prompt">${escapeHtml(question.prompt)}</h1>
+      <h1 class="prompt-bubble" data-testid="prompt">${renderInline(linkTerms(question.prompt)[0])}</h1>
     </div>`;
 }
 
 function choiceOptions(question, session) {
   const answered = session.phase === 'feedback';
   const tabStop = Math.max(0, session.selectedOption ?? 0);
-  return `<div class="options" role="radiogroup" aria-label="Opções">${question.options
+  return `<div class="options" role="radiogroup" aria-label="Escolha a resposta certa">${question.options
     .map((option, index) => {
       let state = index === session.selectedOption ? 'selected' : '';
-      if (answered && index === question.correct) state = 'correct';
-      else if (answered && index === session.selectedOption) state = 'wrong';
+      let verdict = '';
+      if (answered && index === question.correct) {
+        state = 'correct';
+        verdict = `<span class="option-verdict">${ICONS.check}<span class="sr-only">Resposta certa</span></span>`;
+      } else if (answered && index === session.selectedOption) {
+        state = 'wrong';
+        verdict = `<span class="option-verdict">${ICONS.cross}<span class="sr-only">Sua resposta, errada</span></span>`;
+      }
       return `<button class="option ${state}" role="radio" aria-checked="${index === session.selectedOption}" tabindex="${index === tabStop ? 0 : -1}" data-action="select-option" data-index="${index}" ${answered ? 'disabled' : ''}>
-          <kbd class="option-key">${index + 1}</kbd><span>${escapeHtml(option)}</span></button>`;
+          <kbd class="option-key">${index + 1}</kbd><span>${escapeHtml(option)}</span>${verdict}</button>`;
     })
     .join('')}</div>`;
 }
@@ -53,7 +59,7 @@ function openReveal(question, session) {
     <h2 class="section-title">Marque o que você cobriu</h2>
     <div class="keypoints">${points}</div>
     ${draft}
-    <details class="panel" ${locked ? 'open' : ''}><summary>Resposta modelo</summary><div class="rich">${renderRichText(question.answer)}</div></details>
+    <details class="panel" ${locked ? 'open' : ''}><summary>Resposta modelo</summary><div class="rich">${renderRichText(linkTerms(question.answer))}</div></details>
     ${followUp}`;
 }
 
@@ -78,9 +84,9 @@ function feedbackFooter(question, session) {
   if (question.type === 'open') {
     detail = `<p class="feedback-answer">Você cobriu ${session.checkedPoints.length} de ${question.keyPoints.length} pontos.</p>`;
   }
-  const explanation = question.type === 'choice' ? `<div class="rich feedback-rich">${renderRichText(question.explanation)}</div>` : '';
-  const combo = tone === 'good' && session.combo >= COMBO_MIN ? `<span class="combo">🔥 ${session.combo} seguidas!</span>` : '';
-  const heart = tone === 'bad' ? '<span class="heart-loss">−1 ❤️</span>' : '';
+  const explanation = question.type === 'choice' ? `<div class="rich feedback-rich">${renderRichText(linkTerms(question.explanation))}</div>` : '';
+  const combo = tone === 'good' && session.combo >= COMBO_MIN ? `<span class="combo">${ICONS.streak}${session.combo} seguidas!</span>` : '';
+  const heart = tone === 'bad' ? `<span class="heart-loss">−1 ${ICONS.heart}<span class="sr-only"> vida</span></span>` : '';
   return `
     <div class="feedback-body" tabindex="0" role="region" aria-label="Resultado e explicação">
       <div class="feedback-head">
@@ -88,7 +94,9 @@ function feedbackFooter(question, session) {
         <h2 data-testid="feedback" tabindex="-1">${FEEDBACK_TITLE[tone]}</h2>
         <span class="feedback-xp">+${session.lastXp} XP</span>${combo}${heart}
       </div>
-      ${detail}${explanation}
+      ${detail}
+      <button class="btn-explain" data-action="explain">${ICONS.book}Ver explicação com figura</button>
+      ${explanation}
     </div>
     <button class="btn btn-${tone}" data-action="next">Continuar</button>`;
 }
@@ -106,7 +114,7 @@ export function lessonView({ session, topicsById }) {
       <header class="lesson-top">
         <button class="btn-icon" data-action="quit" aria-label="Sair da lição">${ICONS.cross}</button>
         ${progressBar(session.index + (inFeedback ? 1 : 0), session.queue.length, 'Progresso da lição', 'lesson-bar')}
-        <span class="hearts"><span aria-hidden="true">❤️</span><b>${session.hearts}</b><span class="sr-only"> vidas</span></span>
+        <span class="hearts">${ICONS.heart}<b>${session.hearts}</b><span class="sr-only"> vidas</span></span>
       </header>
       <main class="lesson-body">
         ${promptHeader(question, topic, session)}
